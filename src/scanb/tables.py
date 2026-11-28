@@ -91,7 +91,8 @@ def _accuracy_reliability(accuracy, reliability, registry, generated, config):
     for task in config['tasks']:
         for model in MAIN_MODELS:
             prefix = slug('t2', task, model)
-            first = [task, FAMILY_LABELS[model]]
+            n = _value(registry, prefix + '_labeled_n', acc.loc[(task, model, 'auc'), 'n'], 'accuracy.csv', 'count')
+            first = [task, FAMILY_LABELS[model], n]
             for metric in acc_metrics:
                 first.append(estimate(registry, prefix + '_' + metric, acc.loc[(task, model, metric)], 'accuracy.csv', 'decimal'))
             for metric in rep_metrics:
@@ -102,8 +103,8 @@ def _accuracy_reliability(accuracy, reliability, registry, generated, config):
                     text = _value(registry, prefix + '_flip_count', count, 'reliability.csv', 'count') + ': ' + text
                 first.append(text)
             rows.append(first)
-    _save_table(generated / 't2_accuracy_reliability.tex', 'll' + 'r' * 9,
-                ['Task', 'Model', 'AUC', r'$\kappa$', 'Intercept', 'Slope', r'$\sigma_w$', r'$q_{95}$',
+    _save_table(generated / 't2_accuracy_reliability.tex', 'll' + 'r' * 10,
+                ['Task', 'Model', r'Labeled $n$', 'AUC', r'$\kappa$', 'Intercept', 'Slope', r'$\sigma_w$', r'$q_{95}$',
                  r'ICC$_{\mathrm{pop}}$', 'Flips', 'ERR'], rows)
 
 
@@ -159,7 +160,7 @@ def _supplementary_tables(root, registry, generated):
         ('noise_coverage', 'Held-out predictive coverage', ('task', 'model', 'generator', 'donor_type', 'estimand', 'nominal', 'margin'), ('n', 'estimate')),
         ('noise_pinball', 'Paired pinball-loss differences, G3 minus comparator', ('task', 'model', 'estimand', 'comparator'), ('n', 'estimate')),
         ('noise_flip_validation', 'Observed and simulated held-out flips', ('task', 'model', 'generator', 'donor_type'), ('n', 'actual_flips', 'predicted_flips')),
-        ('variance_ratio', 'Variance-ratio tests', ('task', 'model'), ('n', 'n_g2_draws', 'estimate', 'null_lower', 'null_upper', 'p')),
+        ('variance_ratio', 'Variance-ratio tests', ('task', 'model'), ('n', 'n_g2_draws', 'n_g2_finite', 'estimate', 'null_lower', 'null_upper', 'p')),
         ('gene_level_err', 'Gene- and score-level reclassification', ('task', 'model'), ('n', 'n_donors', 'estimate', 'score_level_err')),
         ('dose_response', 'Dose-response estimates', ('task', 'dose', 'estimand'), ('n', 'n_donors', 'estimate')),
         ('dose_checks', 'Empirical dose monotonicity', ('task', 'estimand'), ('monotone',)),

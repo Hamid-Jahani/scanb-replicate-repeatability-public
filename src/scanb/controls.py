@@ -14,7 +14,7 @@ from .bootstrap import counts, draws, percentiles
 from .freeze import verified_frozen_manifest
 from .io_geo import load_development_metadata, load_validation_metadata
 from .labels import development_labels, validation_labels
-from .models import fit_estimator, scores as model_scores, stable_seed
+from .models import file_hash, fit_estimator, scores as model_scores, stable_seed
 from .reliability import _ratio, cosine, donor_matrices, exact_binomial, top_overlap, within_sd
 from .scoring import _write_atomic_csv
 
@@ -176,16 +176,12 @@ def _paired_quality(expression, pairs, val_profiles, config):
     return rows
 
 
-def _one_refit(bundle, dev, labels, target, sample, config, seed):
+def _fit_refit(family, parameters, dev, labels, sample, config, seed):
     with threadpool_limits(limits=1, user_api='blas'):
-        fitted = fit_estimator(bundle.family, bundle.parameters, dev[sample], labels[sample], config, seed)
-        prediction = model_scores(fitted, target, config['scoring']['clip_probability'])
-        attributed, _ = contributions(fitted, target)
-    top = np.argsort(-np.abs(attributed), axis=1, kind='stable')[:, :config['estimands']['top_k']]
-    return prediction, top.astype(np.int32)
+        return fit_estimator(family, parameters, dev[sample], labels[sample], config, seed)
 
 
-def _refit_context(bundle, expression, dev_expression, y, scores, pairs, config):
+def _refit_context(bundle, expression, dev_expression, y, scores, pairs, config, cache):
     development = bundle.inputs(dev_expression.loc[list(bundle.basis.genes)].to_numpy().T)
     earlier = bundle.inputs(expression.loc[list(bundle.basis.genes), pairs['earlier']].to_numpy().T)
     later = bundle.inputs(expression.loc[list(bundle.basis.genes), pairs['later']].to_numpy().T)
@@ -195,11 +191,31 @@ def _refit_context(bundle, expression, dev_expression, y, scores, pairs, config)
     cases, controls = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
     samples = [rng.permutation(np.r_[rng.choice(cases, len(cases), replace=True),
                                     rng.choice(controls, len(controls), replace=True)]) for _ in range(n_refits)]
-    with joblib.parallel_config(backend='loky', inner_max_num_threads=1):
-        fits = joblib.Parallel(n_jobs=6)(joblib.delayed(_one_refit)(
-            bundle, development, y, later, sample, config, stable_seed(master, 'model', i),
-        ) for i, sample in enumerate(samples))
-    prediction, top = zip(*fits, strict=True)
+    prediction, top = [], []
+    for first in range(0, n_refits, 10):
+        checkpoint = cache / f'{bundle.task}--{bundle.family}--{first:03d}.npz'
+        if checkpoint.is_file():
+            with np.load(checkpoint) as saved:
+                prediction.extend(saved['scores'])
+                top.extend(saved['top'])
+            continue
+        with joblib.parallel_config(backend='loky', inner_max_num_threads=1):
+            fits = joblib.Parallel(n_jobs=4)(joblib.delayed(_fit_refit)(
+                bundle.family, bundle.parameters, development, y, sample, config, stable_seed(master, 'model', i),
+            ) for i, sample in enumerate(samples[first:first + 10], start=first))
+        batch_scores, batch_top = [], []
+        with threadpool_limits(limits=1, user_api='blas'):
+            for fitted in fits:
+                batch_scores.append(model_scores(fitted, later, config['scoring']['clip_probability']))
+                attributed, _ = contributions(fitted, later)
+                indices = np.argsort(-np.abs(attributed), axis=1, kind='stable')[:, :config['estimands']['top_k']]
+                batch_top.append(indices.astype(np.int32))
+        temporary = checkpoint.with_suffix('.tmp')
+        with temporary.open('wb') as file:
+            np.savez_compressed(file, scores=batch_scores, top=batch_top)
+        temporary.replace(checkpoint)
+        prediction.extend(batch_scores)
+        top.extend(batch_top)
     training_sd = np.asarray(prediction).std(axis=0, ddof=1)
     training_overlap = across_refit_overlap(np.moveaxis(np.asarray(top), 0, 1))
     original_a = contributions(bundle.estimator, earlier)[0]
@@ -232,6 +248,8 @@ def run_controls(root, config):
     if not (tables / 'reliability.csv').is_file():
         raise SystemExit('Complete reliability before controls')
     manifest = verified_frozen_manifest(root)
+    cache = work / 'refits' / file_hash(results / 'frozen_manifest.json')
+    cache.mkdir(parents=True, exist_ok=True)
     output = {'discordance': [], 'run_order': [], 'reader_context': [], 'representativeness': [], 'training_refits': []}
     pair_table = pd.read_csv(tables / 'pair_qc.csv')
     pairs = pair_table.loc[pair_table['passes_qc']]
@@ -271,7 +289,7 @@ def run_controls(root, config):
                                                 n=len(comparable), estimate=np.median(differences), lower=lower, upper=upper, p=np.nan))
             bundle = joblib.load(root / manifest['bundles'][key]['path'])
             output['training_refits'].extend(_refit_context(bundle, expression, dev_expression,
-                                                           dev_labels[task].to_numpy(), frame, pairs, config))
+                                                           dev_labels[task].to_numpy(), frame, pairs, config, cache))
     for name, records in output.items():
         _write_atomic_csv(pd.DataFrame(records), tables / f'{name}.csv')
     return {key: len(rows) for key, rows in output.items()}

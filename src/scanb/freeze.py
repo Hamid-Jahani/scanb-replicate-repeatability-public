@@ -71,7 +71,16 @@ def verify_cold_refit(root, config, *, workers):
     if not expected_file.is_file():
         raise SystemExit('Complete the first development fit before cold-refit verification')
     expected = json.loads(expected_file.read_text(encoding='utf-8'))
+    manifest_hash = file_hash(expected_file)
+    receipt = root / 'results/model_refit_verified.json'
+    if receipt.is_file():
+        prior = json.loads(receipt.read_text(encoding='utf-8'))
+        if prior == {'bundle_count': len(expected['bundles']), 'manifest_sha256': manifest_hash,
+                     'comparison': 'identical'}:
+            return prior
     scratch = work / 'cold-refit'
+    if scratch.is_symlink() or scratch.is_junction() or scratch.resolve().parent != work.resolve():
+        raise ValueError('The cold-refit cache must be a dedicated directory inside work')
     metadata = config['inputs']['development_metadata']
     transfers = [(work / 'dev.parquet', scratch / 'work/dev.parquet'),
                  (root / 'datasets' / metadata, scratch / 'datasets' / metadata)]
@@ -85,8 +94,11 @@ def verify_cold_refit(root, config, *, workers):
     if result != expected:
         different = sorted(key for key in expected['bundles'] if expected['bundles'][key] != result['bundles'].get(key))
         raise SystemExit(f'Cold refit manifest mismatch for {len(different)} bundles: {different[:5]}')
-    verification = {'bundle_count': len(result['bundles']), 'manifest_sha256': file_hash(expected_file),
+    verification = {'bundle_count': len(result['bundles']), 'manifest_sha256': manifest_hash,
                     'comparison': 'identical'}
-    receipt = root / 'results/model_refit_verified.json'
     receipt.write_text(json.dumps(verification, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    try:
+        shutil.rmtree(scratch)
+    except OSError as error:
+        print(f'Cold-refit receipt saved. Temporary cache cleanup could not finish: {error}')
     return verification

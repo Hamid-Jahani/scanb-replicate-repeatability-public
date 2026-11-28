@@ -12,7 +12,7 @@ from threadpoolctl import threadpool_limits
 from .bootstrap import bootstrap_err, draws, percentiles
 from .freeze import verified_frozen_manifest
 from .ktsp import rule_votes
-from .models import load_booster, stable_seed
+from .models import file_hash, load_booster, stable_seed
 from .reliability import _ratio, exact_binomial, reclassification_probability, top_overlap
 from .scoring import _file_bytes, _write_atomic_csv
 
@@ -193,7 +193,7 @@ def _summarize_loo(detail, predictive, config):
     return coverage_rows, loss_rows, flip_rows
 
 
-def _vr_test(simulator, earlier, later, config):
+def _vr_test(simulator, earlier, later, config, checkpoint):
     keys = [key for key, bundle in simulator.bundles.items() if bundle.family != 'ktsp']
     a, b = simulator.prepare(earlier), simulator.prepare(later)
     donors = later - earlier
@@ -203,28 +203,45 @@ def _vr_test(simulator, earlier, later, config):
         before, attributions = base[key]
         after, changed = simulator.score(key, b, explain=True, clipped=False)
         p[key] = variance_ratio(after - before, changed - attributions)
-    rng = np.random.default_rng(stable_seed(config['master_seed'], 'variance-ratio', 'G2'))
-    null = {key: [] for key in keys}
     repeats = config['noise']['vr_null_draws']
-    for i in range(repeats):
+    if checkpoint.is_file():
+        stored = np.load(checkpoint)
+        null = stored.tolist()
+        if stored.shape[1] != len(keys) or len(null) > repeats:
+            raise ValueError('Variance-ratio checkpoint does not match the frozen model set')
+    else:
+        null = []
+    for i in range(len(null), repeats):
+        rng = np.random.default_rng(stable_seed(config['master_seed'], 'variance-ratio', 'G2', i))
         simulated = transplant(earlier, noise_draw('G2', donors, len(donors), simulator.panel, rng), simulator.floor)
         features = simulator.prepare(simulated)
+        draw = []
         for key in keys:
             pre, attribution0 = base[key]
             post, attribution1 = simulator.score(key, features, explain=True, clipped=False)
-            null[key].append(variance_ratio(post - pre, attribution1 - attribution0))
-        if (i + 1) % 100 == 0:
+            draw.append(variance_ratio(post - pre, attribution1 - attribution0))
+        null.append(draw)
+        if (i + 1) % 25 == 0 or (i + 1) == repeats:
+            temporary = checkpoint.with_suffix('.tmp')
+            with temporary.open('wb') as file:
+                np.save(file, np.asarray(null))
+            temporary.replace(checkpoint)
             print(f'Variance-ratio simulation {i + 1}/{repeats}', flush=True)
     output = []
-    for key in keys:
-        expected = np.asarray(null[key])
+    for i, key in enumerate(keys):
+        expected = np.asarray(null)[:, i]
+        finite = expected[np.isfinite(expected)]
         observed = p[key]
-        left = (1 + (expected <= observed).sum()) / (1 + repeats)
-        right = (1 + (expected >= observed).sum()) / (1 + repeats)
+        if len(finite) and np.isfinite(observed):
+            left = (1 + (finite <= observed).sum()) / (1 + len(finite))
+            right = (1 + (finite >= observed).sum()) / (1 + len(finite))
+            probability = min(1, 2 * min(left, right))
+        else:
+            probability = np.nan
         lower, upper = percentiles(expected, config['estimands']['confidence'])
         output.append(dict(task=simulator.bundles[key].task, model=simulator.bundles[key].family,
                            n=len(earlier), estimate=observed, null_lower=lower, null_upper=upper,
-                           p=min(1, 2 * min(left, right)), n_g2_draws=repeats))
+                           p=probability, n_g2_draws=repeats, n_g2_finite=len(finite)))
     return output
 
 
@@ -267,7 +284,7 @@ def _projection_block(simulator, reference, differences, indices, doses):
     return indices, outputs
 
 
-def _projection(simulator, orig, donors, own, table, config, cache):
+def _projection(simulator, orig, donors, own, table, config, cache, work):
     cache.mkdir(exist_ok=True)
     doses = config['noise']['doses']
     tasks = [(i, orig[i:i + 8]) for i in range(0, len(orig), 8)]
@@ -290,7 +307,7 @@ def _projection(simulator, orig, donors, own, table, config, cache):
             all_overlaps[:, begin:begin + len(cohort)] = overlap
         if start % 128 == 0:
             print(f'Projected signed donors on {start + len(cohort)}/{len(orig)} primaries', flush=True)
-            if _file_bytes(cache.parent) > config['resources']['maximum_work_bytes']:
+            if _file_bytes(work) > config['resources']['maximum_work_bytes']:
                 raise OSError('Working cache exceeds 1.5 GB')
     valid = np.ones((len(orig), len(donors)))
     rows = np.flatnonzero(own >= 0)
@@ -362,9 +379,12 @@ def run_noise(root, config):
         _write_atomic_csv(pd.DataFrame(losses), tables / 'noise_pinball.csv')
         _write_atomic_csv(pd.DataFrame(flips), tables / 'noise_flip_validation.csv')
         path = tables / 'variance_ratio.csv'
+        cache = work / 'simulations' / file_hash(results / 'frozen_manifest.json')
+        cache.mkdir(parents=True, exist_ok=True)
         if not path.is_file():
-            _write_atomic_csv(pd.DataFrame(_vr_test(simulator, earlier[passed], later[passed], config)), path)
-        gene_err, dose, checks = _projection(simulator, raw, donors, own, metrics, config, work / 'projection')
+            _write_atomic_csv(pd.DataFrame(_vr_test(simulator, earlier[passed], later[passed], config,
+                                                   cache / 'variance-ratio-null.npy')), path)
+        gene_err, dose, checks = _projection(simulator, raw, donors, own, metrics, config, cache / 'projection', work)
         _write_atomic_csv(pd.DataFrame(gene_err), tables / 'gene_level_err.csv')
         _write_atomic_csv(dose, tables / 'dose_response.csv')
         _write_atomic_csv(pd.DataFrame(checks), tables / 'dose_checks.csv')
