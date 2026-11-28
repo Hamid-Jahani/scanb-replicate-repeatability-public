@@ -1,0 +1,66 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[textwidth=178mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,longtable,lineno,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}}
+\input{generated/numbers.tex}
+\newcommand{\todoHuman}[1]{\textcolor{red}{[Human decision: #1]}}
+\title{Technical repeatability of RNA-seq classifier decisions, scores, and gene-level explanations in SCAN-B breast tumors}
+\author{\todoHuman{Author names, order, affiliations, and corresponding-author details}}
+\date{Draft --- not submission-ready}
+\begin{document}
+\maketitle
+\linenumbers
+\input{sections/abstract.tex}
+\noindent\textbf{Keywords} breast cancer, RNA sequencing, technical replicates, analytical validity, model explanations
+\input{sections/introduction.tex}
+\input{sections/methods.tex}
+\input{sections/results.tex}
+\input{sections/discussion.tex}
+
+\section*{Key Points}
+\begin{itemize}
+\item Replicated RNA measurements quantify continuous score differences alongside binary decision flips.
+\item Expected reclassification relates technical variation to the distribution of validation score margins.
+\item Score-matched different tumors estimate explanation agreement associated with shared model structure and similar scores.
+\item Held-out pairs test how well synthetic and empirical perturbations reproduce observed technical variation.
+\end{itemize}
+\section*{Availability and declarations}\label{sec:availability}
+The expression and metadata were deposited in GEO under \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE81538}{GSE81538} and \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96058}{GSE96058}. The locked protocol, pipeline, dependency manifest, and generated tables are available from the study repository. \todoHuman{Public archive, persistent identifier, and code release and license}
+
+\noindent\textbf{Contributions} \todoHuman{Author contributions and guarantor}
+
+\noindent\textbf{Funding} \todoHuman{Funding and roles of funders}
+
+\noindent\textbf{Competing interests} \todoHuman{Competing interests and financial disclosures}
+
+\noindent\textbf{Ethics and consent} \todoHuman{Ethics and participant consent wording for this reanalysis}
+
+\noindent\textbf{Registration and involvement} \todoHuman{Registration and patient or public involvement statements}
+
+\noindent\textbf{AI use} \todoHuman{AI-use disclosure and author verification}
+
+\noindent\textbf{Submission details} \todoHuman{Journal, category, and permission to submit}
+
+\begin{table}[p]\centering
+\caption{Validation primaries with and without a technical replicate. Continuous rows are medians. Pathology percentages use all tumors in the group, with missing labels retained in their denominators.}
+\input{generated/t1_cohorts.tex}
+\label{tab:cohorts}
+\end{table}
+\begin{table}[p]\centering
+\caption{Pathology accuracy and technical repeatability by task and R-rank model. Intervals are given in parentheses. Accuracy uses labeled primaries. Repeatability used \res{pairs_qc_n} pairs and expected reclassification used \res{validation_primary_n} primaries. kTSP uses vote fractions for the score-scale metrics.}
+\resizebox{\linewidth}{!}{\input{generated/t2_accuracy_reliability.tex}}
+\label{tab:accuracy}
+\end{table}
+\begin{table}[p]\centering
+\caption{Ridge gray-zone width, occupancy, and pathology discordance. The width is on the log-odds scale. The final column gives the fraction of discordant labeled tumors with expected flip probability at or above the protocol threshold.}
+\resizebox{\linewidth}{!}{\input{generated/t3_gray_zone.tex}}
+\label{tab:gray}
+\end{table}
+\input{sections/captions.tex}
+\clearpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

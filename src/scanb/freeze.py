@@ -1,11 +1,12 @@
 """Seal model hashes before validation scoring and verify them against Git."""
 
 import json
+import os
 import shutil
 import subprocess
 
 from .cli import require_tag
-from .models import file_hash
+from .models import file_hash, run_develop
 
 
 MANIFEST = 'results/frozen_manifest.json'
@@ -61,3 +62,31 @@ def freeze(root):
     tables.mkdir(exist_ok=True)
     shutil.copyfile(root / 'work/development_performance.csv', tables / 'development_performance.csv')
     return manifest
+
+
+def verify_cold_refit(root, config, *, workers):
+    """Run a separately checkpointed fit using only hard-linked development inputs."""
+    work = root / 'work'
+    expected_file = work / 'develop_manifest.json'
+    if not expected_file.is_file():
+        raise SystemExit('Complete the first development fit before cold-refit verification')
+    expected = json.loads(expected_file.read_text(encoding='utf-8'))
+    scratch = work / 'cold-refit'
+    metadata = config['inputs']['development_metadata']
+    transfers = [(work / 'dev.parquet', scratch / 'work/dev.parquet'),
+                 (root / 'datasets' / metadata, scratch / 'datasets' / metadata)]
+    for source, target in transfers:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.is_file():
+            os.link(source, target)
+        if file_hash(source) != file_hash(target):
+            raise SystemExit(f'Cold-refit input differs from the first run: {target.name}')
+    result = run_develop(scratch, config, workers=workers)
+    if result != expected:
+        different = sorted(key for key in expected['bundles'] if expected['bundles'][key] != result['bundles'].get(key))
+        raise SystemExit(f'Cold refit manifest mismatch for {len(different)} bundles: {different[:5]}')
+    verification = {'bundle_count': len(result['bundles']), 'manifest_sha256': file_hash(expected_file),
+                    'comparison': 'identical'}
+    receipt = root / 'results/model_refit_verified.json'
+    receipt.write_text(json.dumps(verification, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    return verification

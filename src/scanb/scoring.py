@@ -65,7 +65,7 @@ def accuracy_metrics(labels, scores, threshold, *, is_vote, clip=1e-6):
         kappa = cohen_kappa_score(true, predicted)
         yes, no = log_odds[true], log_odds[~true]
         variation = log_odds.std()
-        if variation > 0 and min(yes.max(), no.max()) > max(yes.min(), no.min()):
+        if variation > 0 and yes.max() > no.min() and no.max() > yes.min():
             scaled = (log_odds - log_odds.mean()) / variation
             logistic = LogisticRegression(penalty=None, tol=1e-9, max_iter=1_000).fit(scaled[:, None], true)
             slope = float(logistic.coef_[0, 0] / variation)
@@ -172,7 +172,7 @@ def run_score(root, config):
             if not bundle.analysis.startswith('path_'):
                 matches = matched_explanations(profiles, scores, bundle.threshold, pairs, nonreplicated)
                 match_frames.append(matches.assign(**annot))
-                observed = sample_ids.union(pd.Index(matches['match'].dropna()))
+                observed = sample_ids.union(pd.Index(matches['match'].dropna()).unique())
                 target = profiles.get_indexer(observed)
                 selected = inputs[target]
                 if is_vote:
@@ -189,9 +189,13 @@ def run_score(root, config):
                     raise ValueError(f'Attributions do not sum to the frozen margin for {key}')
                 destination = attributions / f'{key}.npz'
                 temporary = destination.with_suffix('.tmp')
+                attribution_genes = bundle.genes
+                if bundle.family == 'single_gene':
+                    attribution_genes = (*bundle.genes, *(gene for gene in basis.panel if gene not in bundle.genes))
+                    values = np.pad(values, ((0, 0), (0, len(attribution_genes) - len(bundle.genes))))
                 with temporary.open('wb') as file:
                     np.savez_compressed(file, samples=observed.to_numpy(dtype=str), values=values,
-                                        reference=reference, genes=np.asarray(bundle.genes, dtype=str))
+                                        reference=reference, genes=np.asarray(attribution_genes, dtype=str))
                 temporary.replace(destination)
                 cache_names.append(destination.name)
                 check.update(attribution_n=len(target), max_additivity_error=float(error.max()))

@@ -1,0 +1,30 @@
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig1.pdf}
+\caption{Study flow and deposited repeat measurements. (A) Model training and freezing occurred before validation scoring. Identity QC retained \res{pairs_qc_n} of \res{pairs_total_n} pairs. (B) Pair categories by instrument and inferred run order. Solid and diagonally hatched segments are same-platform pairs. Dotted and cross-hatched segments are cross-platform pairs. Diagonal or cross hatching indicates that the GEO replicate was measured later.}
+\label{fig:design}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig2.pdf}
+\caption{Paired log-odds differences for frozen R-rank ridge models. Each point is one of the \res{pairs_qc_n} retained pairs. Crosses identify decisions on opposite sides of the frozen threshold. Dashed lines mark empirical limits of agreement, with bootstrap intervals shaded. Panel F reports the absolute-difference repeatability coefficient and interval.}
+\label{fig:paired}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig3.pdf}
+\caption{Gray-zone occupancy and expected reclassification. (A) Ridge score distributions centered on the frozen cutoff for \res{validation_primary_n} primaries. Shading marks the gray zone. (B) ERR by task and model. Circle, square, triangle, diamond, and inverted triangle denote single gene, ridge, elastic net, GBT, and kTSP. (C) Observed flip rates (circles) and predicted flip rates (squares) in \res{pairs_qc_n} retained pairs. Intervals are described in Methods.}
+\label{fig:reclassification}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig4.pdf}
+\caption{Accuracy and repeatability across ridge penalties, model families, and input representations. (A) Each connected series follows the full ridge path. Shapes follow task order ER, PgR, HER2, Ki67, and NHG. (B) Accuracy and repeatability by model family. (C) Technical variability for rank and log inputs, with a diagonal equality line. In panels B and C, shapes follow the model order in Figure~\ref{fig:reclassification}. Accuracy is from labeled primaries and repeatability uses \res{pairs_qc_n} QC-passing pairs.}
+\label{fig:models}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig5.pdf}
+\caption{Agreement of explanations. (A) Circles show replicate ridge comparisons, squares show score-matched different tumors, and triangles show replicate comparisons from permuted-label ridge. (B) Agreement of kTSP rules in the same pair and matching sets. (C) Largest absolute gene-level noise share for each ridge task. Repeat comparisons use \res{pairs_qc_n} pairs. Matched denominators are reported in the supplement.}
+\label{fig:explanation}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\linewidth]{fig6.pdf}
+\caption{Technical noise and training refits. (A) Observed held-out score-change coverage for G1, G2, and G3, shown as circles, squares, and triangles. Slight horizontal offsets separate overlapping marks. (B) Ridge and GBT variance ratios and the central G2 null limits. (C) Cohort gene-level expected reclassification over the prespecified doses. (D) Technical SD against median across-tumor training-refit SD in \res{pairs_qc_n} retained pairs. Circles denote ridge and squares denote GBT in panels B and D. Dotted diagonals mark equality.}
+\label{fig:noise}
+\end{figure}

@@ -52,6 +52,7 @@ def test_development_stage_reads_only_development_expression_and_is_reproducible
     config = copy.deepcopy(CONFIG)
     config['tasks'] = {'ER': config['tasks']['ER']}
     config['features'].update(panel_size=6, representations=['R-rank'])
+    config['resources']['minimum_free_bytes'] = 0
     config['models']['ridge']['c_grid'] = {'start': -2, 'stop': -1, 'size': 2}
     config['cross_validation'] = {'inner': {'folds': 2, 'repeats': 1}, 'outer': {'folds': 2, 'repeats': 2}}
     rng = np.random.default_rng(15)

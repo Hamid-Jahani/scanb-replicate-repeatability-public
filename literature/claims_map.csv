@@ -1,0 +1,27 @@
+source_key,claim,locator
+saal2015,SCAN-B assembled breast tumor RNA-seq cohorts,Abstract and prospective accrual description
+brueffer2018,Public development and validation RNA-seq cohorts supported classifiers of breast biomarkers,Methods and data availability
+brueffer2018,The original study reported technical-replicate call concordance,Reproducibility analysis and technical replicates
+staaf2022,SCAN-B supports RNA-seq single-sample predictors,Abstract and development cohort methods
+saghir2022,Paired sampling and repeat pathology comparisons contextualize expression biomarker agreement,Results on paired core and surgical samples
+allison2020,The alternate ER/PgR label analysis reflects a clinically used low-positive cutoff,Recommendations for ER and PgR testing
+chen2016,Gradient-boosted tree methodology is implemented by XGBoost,Abstract and tree boosting method
+geman2004,Gene-expression ordering supports pair-based classification,Abstract and discriminating gene pairs
+tan2005,Disjoint top-scoring pairs form a gene order classifier,Methods classification by pairwise comparisons
+lundberg2017,Shapley values give additive contributions to model outputs,Abstract and additive feature attribution methods
+lundberg2020,Tree-specific Shapley computation applies to GBT models,Methods on TreeExplainer
+bland1986,Paired differences characterize agreement between measurements,Methods on differences and agreement limits
+bland1999,Empirical agreement can be characterized from repeated measurements,Methods on agreement
+koo2016,ICC can be described using conventional interpretation categories,Guideline on reporting and interpretation
+clopper1934,Exact intervals for a binomial proportion can be obtained by tail inversion,Statistical construction
+efron1979,Bootstrap resampling can estimate sampling distributions,Introduction and nonparametric bootstrap
+steyerberg2010,Predictive performance involves discrimination and calibration,Abstract and statistical framework
+vancalster2019,Calibration describes agreement of predicted risk with outcomes,Abstract and calibration hierarchy
+collins2024,TRIPOD+AI is a reporting guideline for prediction model studies,Table 2
+kottner2011,GRRAS is a reporting guideline for reliability and agreement studies,Table 1
+roder2021,Exact Shapley repeatability was assessed for a proteomic diagnostic test,Results on replicate measurements
+alvarez2018,Local explanation robustness can be tested by perturbing inputs,Abstract and stability setup
+ghorbani2019,Input perturbations can change model interpretations,Abstract and input perturbation results
+yeh2019,Explanation sensitivity can vary across perturbations,Abstract and sensitivity metric
+seqc2014,RNA-seq technical performance varies with measured context and assay processing,Abstract and performance across platforms
+riley2023,Bootstrap refits assess instability arising from training sample variation,Abstract and analysis procedure

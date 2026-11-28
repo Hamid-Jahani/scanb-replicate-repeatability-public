@@ -1,0 +1,70 @@
+key,identifier,kind,topic,title_check
+brueffer2018,10.1200/PO.17.00135,doi,scanb,breast
+saghir2022,10.3390/cancers14164000,doi,paired biopsy,biopsy
+lundberg2017,1705.07874,arxiv,attribution,interpreting model predictions
+yeh2019,1901.09392,arxiv,attribution,infidelity
+collins2024,10.1136/bmj-2023-078378,doi,reporting,TRIPOD
+saal2015,10.1186/s13073-015-0131-9,doi,scanb,SCAN-B
+vallon2019,10.1038/s41598-019-48570-x,doi,scanb,breast
+staaf2022,10.1038/s41523-022-00465-3,doi,scanb,single sample predictors
+brueffer2020,10.15252/emmm.202012118,doi,scanb,breast
+roder2021,10.1186/s12911-021-01569-9,doi,replicate explanations,shapley
+hurson2023,10.1007/s10549-023-06888-1,doi,assay repeatability,reproducibility
+mulder2023,10.1038/s41598-023-45477-6,doi,replication,reproducibility
+alvarez2018,1806.08049,arxiv,attribution,robustness
+ghorbani2019,10.1609/aaai.v33i01.33013681,doi,attribution,fragile
+krishna2024,2202.01602,arxiv,attribution,disagreement
+agarwal2022,2206.11104,arxiv,attribution,explanation
+slack2020,10.1145/3375627.3375830,doi,attribution,shap
+eindor2005,10.1093/bioinformatics/bth469,doi,signature instability,breast
+michiels2005,10.1016/S0140-6736(05)17866-0,doi,signature instability,microarrays
+riley2023,10.1002/bimj.202200302,doi,training instability,stability
+riley2023b,10.1186/s12916-023-03212-y,doi,training instability,prediction
+luijken2019,10.1002/sim.8183,doi,measurement,measurement
+paquet2015,10.1093/jnci/dju357,doi,classification,subtype
+kottner2011,10.1016/j.jclinepi.2010.03.002,doi,reporting,agreement
+koo2016,10.1016/j.jcm.2016.02.012,doi,reliability,intraclass
+bland1999,10.1177/096228029900800204,doi,reliability,agreement
+nielsen2014,10.1186/1471-2407-14-177,doi,analytic validity,analytical
+glas2006,10.1186/1471-2164-7-278,doi,analytic validity,breast
+cronin2007,17463177,pmid,analytic validity,analytical
+seqc2014,10.1038/nbt.2957,doi,analytic validity,reproducibility
+nas2026,,lead,SCAN-B,PAM50
+bhat2026,2610.37472,arxiv,unverified lead,explanation
+shapmultiplicity2026,2601.12654,arxiv,unverified lead,multiplicity
+eri2026,2602.05082,arxiv,unverified lead,explanation
+arends2026,10.1093/ehjdh/ztag038,doi,unverified lead,instability
+miller2026,2603.00192,arxiv,unverified lead,measurement
+kimbung2025,10.1158/1078-0432.CCR-24-3435,doi,unverified lead,breast
+peula2025,,lead,unverified lead,breast
+mendeley2025,10.17632/yzxtxn4nmd.4,dataset,scanb,breast
+mendeley2,10.17632/w8tsvd5zrf.1,dataset,unverified lead,breast
+clsi_ep05,,lead,reliability,precision
+clsi_ep12,,lead,reliability,qualitative
+chen2016,10.1145/2939672.2939785,doi,models,xgboost
+pedregosa2011,1201.0490,arxiv,software,scikit-learn
+defazio2014,1407.0202,arxiv,models,SAGA
+tan2005,10.1093/bioinformatics/bti631,doi,models,decision rules
+geman2004,10.2202/1544-6115.1071,doi,models,pairwise mRNA
+parker2009,10.1200/JCO.2008.18.1370,doi,breast pathology,intrinsic subtype
+wolff2018,10.1200/JCO.2018.77.8738,doi,breast pathology,human epidermal
+allison2020,10.1200/JCO.19.02309,doi,breast pathology,receptor testing
+dowsett2011,10.1093/jnci/djr393,doi,breast pathology,Ki67
+nielsen2021,10.1093/jnci/djaa201,doi,breast pathology,Ki67
+elston1991,10.1111/j.1365-2559.1991.tb00229.x,doi,breast pathology,grading
+vancalster2019,10.1186/s12916-019-1466-7,doi,calibration,calibration
+steyerberg2010,10.1097/EDE.0b013e3181c30fb2,doi,prediction evaluation,performance
+clopper1934,10.1093/biomet/26.4.404,doi,statistics,binomial
+bland1986,10.1016/S0140-6736(86)90837-8,doi,reliability,agreement
+efron1979,10.1214/aos/1176344552,doi,statistics,bootstrap
+lundberg2020,10.1038/s42256-019-0138-9,doi,attribution,explainable ai
+maqc2006,10.1038/nbt1239,doi,analytic validity,MAQC
+keegan2021,10.1080/14737159.2021.2000394,doi,analytic validity,analytical and clinical validation
+wang2009,10.1038/nrg2484,doi,RNA-seq,RNA-Seq
+love2014,10.1186/s13059-014-0550-8,doi,RNA-seq,RNA-seq
+robinson2010,10.1093/bioinformatics/btp616,doi,RNA-seq,edgeR
+varma2006,10.1186/1471-2105-7-91,doi,cross-validation,cross-validation
+cawley2010,10.5555/1756006.1859921,doi,cross-validation,over-fitting
+youden1950,10.1002/1097-0142(1950)3:1%3C32::AID-CNCR2820030106%3E3.0.CO;2-3,doi,threshold,diagnostic tests
+cohen1960,10.1177/001316446002000104,doi,statistics,agreement
+rentzsch2020,10.1136/bmj.m1328,doi,reporting,prediction model

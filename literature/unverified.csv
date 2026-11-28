@@ -1,0 +1,15 @@
+key,identifier,reason
+mulder2023,10.1038/s41598-023-45477-6,Title check failed for Comparing effectiveness of image perturbation and test retest imaging in improving radiomic model reliability
+krishna2024,2202.01602,"HTTPSConnectionPool(host='arxiv.org', port=443): Read timed out. (read timeout=10)"
+slack2020,10.1145/3375627.3375830,Primary article or abstract evidence or publication metadata unavailable
+nas2026,,No stable identifier furnished
+bhat2026,2610.37472,Title check failed for How Reliable Is Individualized Functional-Network Attribution in Resting-State fMRI Cognitive Prediction in ADNI?
+arends2026,10.1093/ehjdh/ztag038,Title check failed for Signal or noise? Evaluating commonly used attribution methods for explaining deep neural networks in electrocardiogram classification
+miller2026,2603.00192,Title check failed for Diagnostics for Individual-Level Prediction Instability in Machine Learning for Healthcare
+peula2025,,No stable identifier furnished
+clsi_ep05,,No stable identifier furnished
+clsi_ep12,,No stable identifier furnished
+elston1991,10.1111/j.1365-2559.1991.tb00229.x,Title check failed for pathological prognostic factors in breast cancer. I. The value of histological grade in breast cancer: experience from a large study with long‐term follow‐up
+cawley2010,10.5555/1756006.1859921,404 Client Error: Not Found for url: https://api.crossref.org/works/10.5555%2F1756006.1859921
+youden1950,10.1002/1097-0142(1950)3:1%3C32::AID-CNCR2820030106%3E3.0.CO;2-3,404 Client Error: Not Found for url: https://api.crossref.org/works/10.1002%2F1097-0142%281950%293%3A1%253C32%3A%3AAID-CNCR2820030106%253E3.0.CO%3B2-3
+cohen1960,10.1177/001316446002000104,Primary article or abstract evidence or publication metadata unavailable

@@ -1,0 +1,371 @@
+"""Raw-scale perturbations, held-out calibration, and exact signed transplants."""
+
+from dataclasses import dataclass
+import itertools
+
+import joblib
+import numpy as np
+import pandas as pd
+from scipy.special import logit
+from threadpoolctl import threadpool_limits
+
+from .bootstrap import bootstrap_err, draws, percentiles
+from .freeze import verified_frozen_manifest
+from .ktsp import rule_votes
+from .models import load_booster, stable_seed
+from .reliability import _ratio, exact_binomial, reclassification_probability, top_overlap
+from .scoring import _file_bytes, _write_atomic_csv
+
+
+def transplant(raw, differences, floor, *, dose=1):
+    if dose == 0:
+        return np.broadcast_to(raw, np.broadcast_shapes(np.shape(raw), np.shape(differences)))
+    return np.maximum(raw + dose * differences, floor)
+
+
+def linear_transplant_probabilities(raw, difference, own_donor, weights, center, scale, tau, floor, *, dose=1):
+    result = []
+    fixed = ((raw - center) / scale) @ weights >= tau
+    for i, x in enumerate(raw):
+        candidates = np.arange(len(difference)) != own_donor[i]
+        donors = difference[candidates]
+        signs = np.concatenate((donors, -donors))
+        perturbed = transplant(x, signs, floor, dose=dose)
+        vote = ((perturbed - center) / scale) @ weights >= tau
+        result.append(np.mean(vote != fixed[i]) if len(vote) else np.nan)
+    return np.array(result)
+
+
+def variance_ratio(score_difference, contributions_difference):
+    return float(_ratio(np.var(score_difference, ddof=1), np.var(contributions_difference, axis=0, ddof=1).sum()))
+
+
+def noise_draw(gen, donors, n, panel, rng):
+    if gen == 'G3':
+        return np.concatenate((donors, -donors))
+    if gen == 'G1':
+        sigma = np.std(donors[:, panel], ddof=1)
+        return rng.normal(0, sigma, size=(n, donors.shape[1])).astype(np.float32)
+    if gen == 'G2':
+        donor_indices = rng.integers(len(donors), size=(n, donors.shape[1]), dtype=np.int32)
+        return donors[donor_indices, np.arange(donors.shape[1])]
+    raise ValueError(f'Unknown generator {gen!r}')
+
+
+@dataclass
+class FrozenSimulator:
+    bundles: dict
+    config: dict
+
+    def __post_init__(self):
+        basis = next(iter(self.bundles.values())).basis
+        self.basis = basis
+        self.panel = basis.indices[:len(basis.panel)]
+        self.floor = self.config['features']['floor']
+        self.limit = logit(1 - self.config['scoring']['clip_probability'])
+        self.boosters = {key: load_booster(model.estimator) for key, model in self.bundles.items() if model.family == 'gbt'}
+        self.ridge = [key for key, model in self.bundles.items() if model.family == 'ridge']
+
+    def prepare(self, raw):
+        normalized = np.ascontiguousarray(self.basis.transform(raw, 'R-rank'))
+        # Within-row rank transformation preserves every comparison and tie.
+        ordered_inputs = raw[:, self.panel[:self.config['models']['ktsp']['candidate_genes']]]
+        return normalized, ordered_inputs
+
+    def score(self, key, data, *, explain=False, clipped=True):
+        bundle = self.bundles[key]
+        panel, ordered = data
+        classifier = bundle.estimator
+        attribution = None
+        if bundle.family == 'gbt':
+            model = self.boosters[key]
+            if explain:
+                from xgboost import DMatrix
+
+                matrix = DMatrix(panel, nthread=1)
+                stats = model.predict(matrix, pred_contribs=True).astype(np.float64)
+                attribution = stats[:, :-1]
+                raw = model.predict(matrix, output_margin=True).astype(np.float64)
+            else:
+                raw = model.inplace_predict(panel, predict_type='margin').astype(np.float64)
+        elif bundle.family == 'ktsp':
+            votes = rule_votes(ordered, classifier.rules)
+            return votes.mean(axis=1), votes if explain else None
+        else:
+            raw = panel @ classifier.weights + classifier.intercept
+            if explain:
+                attribution = panel * classifier.weights
+        return raw.clip(-self.limit, self.limit) if clipped else raw, attribution
+
+
+def _pinball(observed, forecast, quantile):
+    difference = observed - forecast
+    return np.maximum(quantile * difference, (quantile - 1) * difference)
+
+
+def _loo_rows(simulator, earlier, later, pairs, config):
+    settings = config['noise']
+    master = config['master_seed']
+    differences = later - earlier
+    primary = simulator.prepare(earlier)
+    replicate = simulator.prepare(later)
+    keys = [key for key, bundle in simulator.bundles.items() if bundle.family in ('ridge', 'gbt')]
+    source = {key: (simulator.score(key, primary, explain=True), simulator.score(key, replicate, explain=True))
+              for key in keys}
+    k = config['estimands']['top_k']
+    types = pairs['type'].to_numpy()
+    mixed = pairs['mixed'].to_numpy()
+    output, predictive = [], []
+    for i, pair in enumerate(pairs.itertuples(index=False)):
+        remaining = np.arange(len(pairs)) != i
+        variants = [(name, 'all', differences[remaining]) for name in settings['generators']]
+        if not mixed[i]:
+            opposite = 'new_library' if types[i] == 'resequenced' else 'resequenced'
+            mask = remaining & (types == opposite) & ~mixed
+            variants.append(('G3', opposite, differences[mask]))
+        for name, donors_type, donors in variants:
+            rng = np.random.default_rng(stable_seed(master, 'loo', pair.primary, name, donors_type))
+            simulated = transplant(earlier[i], noise_draw(name, donors, 2 * len(donors), simulator.panel, rng), simulator.floor)
+            prepared = simulator.prepare(simulated)
+            for key in keys:
+                bundle = simulator.bundles[key]
+                (start, first), (end, second) = source[key]
+                score, attributes = simulator.score(key, prepared, explain=True)
+                measured = abs(end[i] - start[i])
+                change = np.abs(score - start[i])
+                repeat = top_overlap(first[i], second[i], k).item()
+                overlap = top_overlap(np.broadcast_to(first[i], attributes.shape), attributes, k)
+                tau = bundle.threshold
+                probability = ((score >= tau) != (start[i] >= tau)).mean()
+                identity = dict(pair=pair.primary, type=pair.type, task=bundle.task, model=bundle.family,
+                                generator=name, donor_type=donors_type, n_donors=len(donors),
+                                abs_margin=abs((start[i] + end[i]) / 2 - tau), observed_flip=int((end[i] >= tau) != (start[i] >= tau)),
+                                predicted_flip=probability)
+                for metric, distribution, target, larger in [('abs_score_difference', change, measured, True),
+                                                             ('top_10_overlap', overlap, repeat, False)]:
+                    q90 = np.quantile(distribution, settings['pinball_quantile'])
+                    output.append(dict(**identity, estimand=metric, observed=target, q90=q90,
+                                       pinball=_pinball(target, q90, settings['pinball_quantile'])))
+                    for coverage in settings['predictive_bounds']:
+                        bound = np.quantile(distribution, coverage if larger else 1 - coverage)
+                        predictive.append(dict(**identity, estimand=metric, nominal=coverage, bound=bound,
+                                               covered=(target <= bound if larger else target >= bound)))
+    return pd.DataFrame(output), pd.DataFrame(predictive)
+
+
+def _summarize_loo(detail, predictive, config):
+    key = ['task', 'model', 'generator', 'donor_type', 'estimand', 'nominal']
+    coverage_rows = []
+    ci = config['estimands']['confidence']
+    bins = config['estimands']['margin_strata']
+    for group, data in predictive.groupby(key, sort=False):
+        cuts = np.quantile(data['abs_margin'], np.arange(1, bins) / bins)
+        strata = np.searchsorted(cuts, data['abs_margin'], side='left')
+        for category in ('overall', *range(bins)):
+            subset = data if category == 'overall' else data.loc[strata == category]
+            count, n = subset['covered'].sum(), len(subset)
+            if not n:
+                continue
+            lower, upper = exact_binomial(count, n, ci)
+            coverage_rows.append(dict(zip(key, group, strict=True), margin='overall' if category == 'overall' else category + 1,
+                                      n=n, estimate=count / n, lower=lower, upper=upper))
+
+    loss_rows = []
+    pooled = detail.loc[detail['donor_type'].eq('all')]
+    comparisons = pooled.pivot(index=['task', 'model', 'estimand', 'pair'], columns='generator', values='pinball')
+    for (task, model, metric), group in comparisons.groupby(level=[0, 1, 2], sort=False):
+        sample = draws(len(group), config['estimands']['gene_bootstrap'], stable_seed(config['master_seed'], 'noise-loss', len(group)))
+        for comparator in ('G1', 'G2'):
+            difference = (group['G3'] - group[comparator]).to_numpy()
+            lower, upper = percentiles(difference[sample].mean(axis=1), ci)
+            loss_rows.append(dict(task=task, model=model, estimand=metric, comparator=comparator,
+                                  n=len(group), estimate=difference.mean(), lower=lower, upper=upper))
+
+    flip_stat = detail.loc[detail['estimand'].eq('abs_score_difference')]
+    flip_rows = []
+    for (task, model, generator, donor_type), group in flip_stat.groupby(['task', 'model', 'generator', 'donor_type']):
+        bootstrap = draws(len(group), config['estimands']['err_bootstrap'], stable_seed(config['master_seed'], 'loo-flips', len(group)))
+        probabilities = group['predicted_flip'].to_numpy()
+        lower, upper = percentiles(probabilities[bootstrap].sum(axis=1), ci)
+        flip_rows.append(dict(task=task, model=model, generator=generator, donor_type=donor_type, n=len(group),
+                              predicted_flips=probabilities.sum(), predicted_lower=lower, predicted_upper=upper,
+                              actual_flips=group['observed_flip'].sum()))
+    return coverage_rows, loss_rows, flip_rows
+
+
+def _vr_test(simulator, earlier, later, config):
+    keys = [key for key, bundle in simulator.bundles.items() if bundle.family != 'ktsp']
+    a, b = simulator.prepare(earlier), simulator.prepare(later)
+    donors = later - earlier
+    base = {key: simulator.score(key, a, explain=True, clipped=False) for key in keys}
+    p = {}
+    for key in keys:
+        before, attributions = base[key]
+        after, changed = simulator.score(key, b, explain=True, clipped=False)
+        p[key] = variance_ratio(after - before, changed - attributions)
+    rng = np.random.default_rng(stable_seed(config['master_seed'], 'variance-ratio', 'G2'))
+    null = {key: [] for key in keys}
+    repeats = config['noise']['vr_null_draws']
+    for i in range(repeats):
+        simulated = transplant(earlier, noise_draw('G2', donors, len(donors), simulator.panel, rng), simulator.floor)
+        features = simulator.prepare(simulated)
+        for key in keys:
+            pre, attribution0 = base[key]
+            post, attribution1 = simulator.score(key, features, explain=True, clipped=False)
+            null[key].append(variance_ratio(post - pre, attribution1 - attribution0))
+        if (i + 1) % 100 == 0:
+            print(f'Variance-ratio simulation {i + 1}/{repeats}', flush=True)
+    output = []
+    for key in keys:
+        expected = np.asarray(null[key])
+        observed = p[key]
+        left = (1 + (expected <= observed).sum()) / (1 + repeats)
+        right = (1 + (expected >= observed).sum()) / (1 + repeats)
+        lower, upper = percentiles(expected, config['estimands']['confidence'])
+        output.append(dict(task=simulator.bundles[key].task, model=simulator.bundles[key].family,
+                           n=len(earlier), estimate=observed, null_lower=lower, null_upper=upper,
+                           p=min(1, 2 * min(left, right)), n_g2_draws=repeats))
+    return output
+
+
+def _take_top(values, k):
+    magnitude = np.abs(values)
+    partition = np.argpartition(magnitude, -k, axis=1)[:, -k:]
+    bound = np.take_along_axis(magnitude, partition, axis=1).min(axis=1)
+    ties = (magnitude == bound[:, None]).sum(axis=1) > (np.take_along_axis(magnitude, partition, axis=1) == bound[:, None]).sum(axis=1)
+    partition[ties] = np.argsort(-magnitude[ties], axis=1, kind='stable')[:, :k]
+    return partition
+
+
+def _projection_block(simulator, reference, differences, indices, doses):
+    outputs = []
+    donor_count = len(differences)
+    signed = np.concatenate((differences, -differences))
+    k = simulator.config['estimands']['top_k']
+    original = simulator.prepare(reference)
+    brief = {}
+    for key, bundle in simulator.bundles.items():
+        score, attributes = simulator.score(key, original, explain=bundle.family == 'ridge')
+        brief[key] = (score >= bundle.threshold, _take_top(attributes, k) if attributes is not None else None)
+    for dose in doses:
+        keys = list(simulator.bundles) if dose == 1 else simulator.ridge
+        flips = np.zeros((len(keys), len(reference), donor_count), dtype=np.float32)
+        overlap = np.full((len(simulator.ridge), len(reference), donor_count), 1, dtype=np.float32)
+        if dose > 0:
+            for row, sample in enumerate(reference):
+                input_data = simulator.prepare(transplant(sample, signed, simulator.floor, dose=dose))
+                for i, key in enumerate(keys):
+                    drift, attribution = simulator.score(key, input_data, explain=key in simulator.ridge)
+                    tau = simulator.bundles[key].threshold
+                    changed = ((drift >= tau) != brief[key][0][row]).reshape(2, donor_count)
+                    flips[i, row] = changed.mean(axis=0)
+                    if attribution is not None:
+                        nearest = _take_top(attribution, k)
+                        agreement = (nearest[:, :, None] == brief[key][1][row][None, None, :]).sum(axis=(1, 2)) / k
+                        overlap[simulator.ridge.index(key), row] = agreement.reshape(2, donor_count).mean(axis=0)
+        outputs.append((dose, keys, flips, overlap))
+    return indices, outputs
+
+
+def _projection(simulator, orig, donors, own, table, config, cache):
+    cache.mkdir(exist_ok=True)
+    doses = config['noise']['doses']
+    tasks = [(i, orig[i:i + 8]) for i in range(0, len(orig), 8)]
+    aggregate = {}
+    for start, cohort in tasks:
+        checkpoint = cache / f'primary-{start:04d}.joblib'
+        if checkpoint.is_file():
+            begin, batch = joblib.load(checkpoint)
+        else:
+            begin, batch = _projection_block(simulator, cohort, donors, start, doses)
+            temporary = checkpoint.with_suffix('.tmp')
+            joblib.dump((begin, batch), temporary, compress=1)
+            temporary.replace(checkpoint)
+        for dose, keys, flips, overlap in batch:
+            if dose not in aggregate:
+                aggregate[dose] = (keys, np.empty((len(keys), len(orig), len(donors)), dtype=np.float32),
+                                   np.empty((len(simulator.ridge), len(orig), len(donors)), dtype=np.float32))
+            _, all_flips, all_overlaps = aggregate[dose]
+            all_flips[:, begin:begin + len(cohort)] = flips
+            all_overlaps[:, begin:begin + len(cohort)] = overlap
+        if start % 128 == 0:
+            print(f'Projected signed donors on {start + len(cohort)}/{len(orig)} primaries', flush=True)
+            if _file_bytes(cache.parent) > config['resources']['maximum_work_bytes']:
+                raise OSError('Working cache exceeds 1.5 GB')
+    valid = np.ones((len(orig), len(donors)))
+    rows = np.flatnonzero(own >= 0)
+    valid[rows, own[rows]] = 0
+    cfg = config['estimands']
+    count = cfg['err_bootstrap']
+    seed = stable_seed(config['master_seed'], 'gene-projection')
+    pair_draw = draws(len(donors), count, stable_seed(seed, 'pairs'))
+    tumor_draw = draws(len(orig), count, stable_seed(seed, 'primaries'))
+    rows, dose_rows = [], []
+    for dose, (keys, flips, overlap) in aggregate.items():
+        for i, key in enumerate(keys):
+            bundle = simulator.bundles[key]
+            expected = reclassification_probability(flips[i], valid)
+            sample = bootstrap_err(flips[i], valid, pair_draw, tumor_draw)
+            lower, upper = percentiles(sample, cfg['confidence'])
+            dims = dict(task=bundle.task, model=bundle.family, n=len(orig), n_donors=len(donors))
+            if dose == 1:
+                source = table.loc[(table['bundle'].eq(key)) & table['scenario'].eq('qc') & table['estimand'].eq('err'), 'estimate']
+                rows.append(dict(**dims, estimate=expected.mean(), lower=lower, upper=upper, score_level_err=source.item()))
+            if key in simulator.ridge:
+                dose_rows.append(dict(**dims, dose=dose, estimand='err', estimate=expected.mean(), lower=lower, upper=upper))
+                change = overlap[simulator.ridge.index(key)]
+                point = reclassification_probability(change, valid).mean()
+                low, high = percentiles(bootstrap_err(change, valid, pair_draw, tumor_draw), cfg['confidence'])
+                dose_rows.append(dict(**dims, dose=dose, estimand='top_10_overlap', estimate=point, lower=low, upper=high))
+                if dose == 0 and (expected.any() or point != 1):
+                    raise ValueError('Dose zero did not reproduce identity')
+    dose_tab = pd.DataFrame(dose_rows).sort_values('dose')
+    checks = []
+    for (task, model, metric), group in dose_tab.groupby(['task', 'model', 'estimand']):
+        difference = np.diff(group['estimate'])
+        monotone = (difference >= -1e-12).all() if metric == 'err' else (difference <= 1e-12).all()
+        checks.append(dict(task=task, model=model, estimand=metric, monotone=bool(monotone)))
+    return rows, dose_tab, checks
+
+
+def run_noise(root, config):
+    work, results = root / 'work', root / 'results'
+    tables = results / 'tables'
+    frozen = verified_frozen_manifest(root)
+    pairs = pd.read_csv(tables / 'pair_qc.csv')
+    metrics = pd.read_csv(tables / 'reliability.csv')
+    keys = ['--'.join((task, family, 'R-rank', 'primary'))
+            for task, family in itertools.product(config['tasks'], ('ridge', 'gbt', 'ktsp'))]
+    bundles = {key: joblib.load(root / frozen['bundles'][key]['path']) for key in keys}
+    simulator = FrozenSimulator(bundles, config)
+    expression = pd.read_parquet(work / 'val.parquet').loc[list(simulator.basis.genes)]
+    earlier = np.ascontiguousarray(expression.loc[:, pairs['earlier']].to_numpy().T)
+    later = np.ascontiguousarray(expression.loc[:, pairs['later']].to_numpy().T)
+    passed = pairs['passes_qc'].to_numpy(dtype=bool)
+    donors = later[passed] - earlier[passed]
+    primaries = expression.columns[~expression.columns.str.endswith('repl')]
+    own = pd.Index(pairs.loc[passed, 'primary']).get_indexer(primaries)
+    raw = np.ascontiguousarray(expression.loc[:, primaries].to_numpy().T)
+    bank = pd.DataFrame(donors[:, simulator.panel], columns=simulator.basis.panel)
+    bank.insert(0, 'pair', pairs.loc[passed, 'primary'].to_numpy())
+    bank.to_parquet(results / 'noise_bank.parquet', index=False, compression='zstd')
+    with threadpool_limits(limits=2, user_api='blas'):
+        detail_path, predictive_path = tables / 'noise_loo_pairs.csv', tables / 'noise_predictive_pairs.csv'
+        if detail_path.is_file() and predictive_path.is_file():
+            detail, predictive = pd.read_csv(detail_path), pd.read_csv(predictive_path)
+        else:
+            detail, predictive = _loo_rows(simulator, earlier, later, pairs, config)
+            _write_atomic_csv(detail, detail_path)
+            _write_atomic_csv(predictive, predictive_path)
+        coverage, losses, flips = _summarize_loo(detail, predictive, config)
+        _write_atomic_csv(pd.DataFrame(coverage), tables / 'noise_coverage.csv')
+        _write_atomic_csv(pd.DataFrame(losses), tables / 'noise_pinball.csv')
+        _write_atomic_csv(pd.DataFrame(flips), tables / 'noise_flip_validation.csv')
+        path = tables / 'variance_ratio.csv'
+        if not path.is_file():
+            _write_atomic_csv(pd.DataFrame(_vr_test(simulator, earlier[passed], later[passed], config)), path)
+        gene_err, dose, checks = _projection(simulator, raw, donors, own, metrics, config, work / 'projection')
+        _write_atomic_csv(pd.DataFrame(gene_err), tables / 'gene_level_err.csv')
+        _write_atomic_csv(dose, tables / 'dose_response.csv')
+        _write_atomic_csv(pd.DataFrame(checks), tables / 'dose_checks.csv')
+    return len(detail)

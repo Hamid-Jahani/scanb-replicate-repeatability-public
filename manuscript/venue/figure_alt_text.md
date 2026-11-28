@@ -1,0 +1,8 @@
+# Figure alt text
+
+1. Flow diagram from development through model freeze and evaluation. Stacked horizontal bars divide deposited pairs by repeat type, instrument agreement, and inferred run order.
+2. Scatterplots show each ridge pair's signed score difference against its mean score. Crosses mark decision changes and horizontal lines mark agreement limits. A final panel shows repeatability coefficients with intervals.
+3. Histograms show the occupied score ranges relative to the threshold and shaded gray zone. Lower panels compare expected reclassification by model and paired flip rates across tasks.
+4. Scatterplots compare AUC and score variability along the ridge path and across model families. The last panel compares within-tumor variability for rank and log inputs.
+5. Interval plots compare attribution overlap for replicate, matched, and permuted-label models, compare kTSP rule agreement, and identify the largest gene-level variance share for each endpoint.
+6. Four panels compare nominal with observed coverage, variance ratios with simulated limits, reclassification estimates across doses, and training-refit with technical score variability.
