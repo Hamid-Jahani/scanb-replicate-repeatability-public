@@ -41,16 +41,16 @@ def _study_design(figure, context):
     a, b = figure.subplots(1, 2, gridspec_kw={'width_ratios': [1.15, 1]})
     a.set_axis_off()
     _letter(a, 'A')
-    stages = [(.25, .88, f"GSE81538\n{context['n_development']:,} development tumors"),
-              (.75, .88, f"GSE96058\n{context['n_primaries']:,} primary profiles\n{len(context['pairs'])} replicate profiles"),
-              (.25, .50, 'Frozen models\nFive pathology endpoints'),
-              (.75, .50, f"Reciprocal identity QC\n{len(context['passed'])} passing tumor pairs"),
-              (.50, .13, 'Frozen validation scoring')]
+    stages = [(.25, .86, f"GSE81538\n{context['n_development']:,} development tumors"),
+              (.75, .86, f"GSE96058\n{context['n_primaries']:,} primary profiles\n{len(context['pairs'])} replicate profiles"),
+              (.25, .52, 'Frozen models\nFive pathology endpoints'),
+              (.75, .52, 'Frozen scoring\nAll validation profiles'),
+              (.75, .16, f"Primary pair analysis\n{len(context['passed'])} pairs passing identity QC")]
     for x, y, label in stages:
         a.text(x, y, label, ha='center', va='center', transform=a.transAxes,
                bbox={'boxstyle': 'square,pad=.42', 'facecolor': 'white', 'edgecolor': '#444444', 'linewidth': .6})
-    for start, stop in [((.25, .81), (.25, .57)), ((.75, .78), (.75, .57)),
-                        ((.25, .43), (.40, .18)), ((.75, .43), (.60, .18))]:
+    for start, stop in [((.25, .78), (.25, .60)), ((.75, .75), (.75, .60)),
+                        ((.46, .52), (.57, .52)), ((.75, .44), (.75, .24))]:
         a.annotate('', stop, start, xycoords='axes fraction', arrowprops={'arrowstyle': '->', 'linewidth': .7})
     _letter(b, 'B')
     pairs = context['pairs']

@@ -40,11 +40,13 @@ def _value(registry, key, n, source, form):
     return registry.add(key, n, source, format=form) if pd.notna(n) and isfinite(n) else 'NA'
 
 
-def estimate(registry, key, row, source, form):
-    point = _value(registry, key, row.estimate, source, form)
+def estimate(registry, key, row, source, form, *, stacked=False, point_prefix=''):
+    point = point_prefix + _value(registry, key, row.estimate, source, form)
     if pd.notna(row.lower) and pd.notna(row.upper):
         lower = _value(registry, key + '_lower', row.lower, source, form)
         upper = _value(registry, key + '_upper', row.upper, source, form)
+        if stacked:
+            return rf'\shortstack[r]{{{point} \\ ({lower}, {upper})}}'
         return f'{point} ({lower}, {upper})'
     return point
 
@@ -68,7 +70,15 @@ def _cohort_table(frame, registry, generated):
     names = {'tumors': 'Tumors', 'age at diagnosis': 'Age at diagnosis, years', 'tumor size': 'Tumor size, mm',
              'er status': 'ER positive', 'pgr status': 'PgR positive', 'her2 status': 'HER2 positive',
              'ki67 status': 'Ki67 high', 'nhg': 'Grade 3'}
-    rows = []
+    rows = [
+        ['GEO accession', 'GSE81538', 'GSE96058'],
+        ['Tumors', r'\res{development_n}', r'\res{validation_primary_n}'],
+        ['Technical replicate profiles', '---', r'\res{pairs_total_n}'],
+        ['Reference genome', 'hg19', 'hg38'],
+        ['Tissue preservation', 'Snap-frozen', 'RNAlater'],
+        ['Pathology reference', 'Consensus assessments', 'Routine pathology'],
+        [r'\addlinespace\textbf{Validation characteristics}', r'\textbf{Replicated}', r'\textbf{Non-replicated}'],
+    ]
     mapping = frame.set_index(['characteristic', 'value', 'group'])
     for characteristic, values in filters.items():
         for value in values:
@@ -79,7 +89,7 @@ def _cohort_table(frame, registry, generated):
                 key = slug('t1', group, characteristic, value)
                 cells.append(estimate(registry, key, row, 'representativeness.csv', form))
             rows.append([names[characteristic], *cells])
-    _save_table(generated / 't1_cohorts.tex', 'lrr', ['Characteristic', 'Replicated', 'Non-replicated'], rows)
+    _save_table(generated / 't1_cohorts.tex', 'lrr', ['Characteristic', 'Development', 'Validation'], rows)
 
 
 def _accuracy_reliability(accuracy, reliability, registry, generated, config):
@@ -87,25 +97,32 @@ def _accuracy_reliability(accuracy, reliability, registry, generated, config):
     rep = reliability.set_index(['task', 'model', 'estimand'])
     acc_metrics = ('auc', 'kappa', 'calibration_intercept', 'calibration_slope')
     rep_metrics = ('sigma_w', 'q95_abs_d', 'icc_pop', 'flip_rate', 'err')
-    rows = []
+    accuracy_rows, repeatability_rows = [], []
     for task in config['tasks']:
         for model in MAIN_MODELS:
             prefix = slug('t2', task, model)
             n = _value(registry, prefix + '_labeled_n', acc.loc[(task, model, 'auc'), 'n'], 'accuracy.csv', 'count')
-            first = [task, FAMILY_LABELS[model], n]
+            label = [task, FAMILY_LABELS[model]]
+            accuracy_estimates = [*label, n]
             for metric in acc_metrics:
-                first.append(estimate(registry, prefix + '_' + metric, acc.loc[(task, model, metric)], 'accuracy.csv', 'decimal'))
+                accuracy_estimates.append(estimate(registry, prefix + '_' + metric, acc.loc[(task, model, metric)],
+                                                   'accuracy.csv', 'decimal', stacked=True))
+            accuracy_rows.append(accuracy_estimates)
+            repeatability_estimates = label.copy()
             for metric in rep_metrics:
                 row = rep.loc[(task, model, metric)]
-                text = estimate(registry, prefix + '_' + metric, row, 'reliability.csv', _format(metric))
+                point_prefix = ''
                 if metric == 'flip_rate':
                     count = rep.loc[(task, model, 'n_flips'), 'estimate']
-                    text = _value(registry, prefix + '_flip_count', count, 'reliability.csv', 'count') + ': ' + text
-                first.append(text)
-            rows.append(first)
-    _save_table(generated / 't2_accuracy_reliability.tex', 'll' + 'r' * 10,
-                ['Task', 'Model', r'Labeled $n$', 'AUC', r'$\kappa$', 'Intercept', 'Slope', r'$\sigma_w$', r'$q_{95}$',
-                 r'ICC$_{\mathrm{pop}}$', 'Flips', 'ERR'], rows)
+                    point_prefix = _value(registry, prefix + '_flip_count', count, 'reliability.csv', 'count') + ', '
+                repeatability_estimates.append(estimate(registry, prefix + '_' + metric, row, 'reliability.csv',
+                                                        _format(metric), stacked=True, point_prefix=point_prefix))
+            repeatability_rows.append(repeatability_estimates)
+    columns = '@{}llrrrrr@{}'
+    _save_table(generated / 't2_accuracy.tex', columns,
+                ['Task', 'Model', r'Labeled $n$', 'AUC', r'$\kappa$', 'Intercept', 'Slope'], accuracy_rows)
+    _save_table(generated / 't2_reliability.tex', columns,
+                ['Task', 'Model', r'$\sigma_w$', r'$q_{95}$', r'ICC$_{\mathrm{pop}}$', 'Flips', 'ERR'], repeatability_rows)
 
 
 def _gray_zone(reliability, discordance, registry, generated, config):
@@ -133,17 +150,23 @@ def _register_ranges(registry, prefix, frame, source, metrics):
         registry.add(slug(prefix, metric, 'max'), entries.max(), source, format=form)
 
 
-def _long_estimates(frame, config, registry, generated):
-    display = [('reliability.csv', frame, ('task', 'model', 'representation', 'analysis', 'scenario', 'estimand'), 'n_pairs')]
-    for name, data, fields, n_field in display:
-        rows = []
-        for row in data.itertuples(index=False):
-            key = slug('supplement', *(getattr(row, field) for field in fields))
-            fields_text = [FAMILY_LABELS.get(getattr(row, field), str(getattr(row, field)).replace('_', ' ')) for field in fields]
-            n = _value(registry, key + '_n', getattr(row, n_field), name, 'count')
-            rows.append([*map(tex_escape, fields_text), n, estimate(registry, key, row, name, _format(row.estimand))])
-        _save_table(generated / 's1_reliability.tex', 'llllllrr',
-                    ['Task', 'Model', 'Input', 'Analysis', 'Set', 'Estimand', r'$n$', 'Estimate (interval)'], rows, long=True)
+def _long_estimates(frame, registry, generated):
+    source = 'reliability.csv'
+    fields = ('task', 'model', 'representation', 'analysis', 'scenario', 'estimand')
+    labels = FAMILY_LABELS | {'er_pgr_one_percent': 'ER/PgR sensitivity',
+                              'recalibrated_not_frozen': 'Recalibrated (not frozen)'}
+    rows = []
+    for row in frame.itertuples(index=False):
+        values = [getattr(row, field) for field in fields]
+        key = slug('supplement', *values)
+        descriptors = [tex_escape(labels.get(value, str(value).replace('_', ' '))) for value in values]
+        pairs = _value(registry, key + '_n', row.n_pairs, source, 'count')
+        primaries = _value(registry, key + '_n_primaries', row.n_primaries, source, 'count')
+        rows.append([*descriptors, pairs, primaries, estimate(registry, key, row, source, _format(row.estimand))])
+    columns = r'@{}lL{.09\linewidth}lL{.11\linewidth}L{.13\linewidth}L{.15\linewidth}rrr@{}'
+    _save_table(generated / 's1_reliability.tex', columns,
+                ['Task', 'Model', 'Input', 'Analysis', 'Set', 'Estimand', 'Pairs', 'Primaries', 'Estimate (interval)'],
+                rows, long=True)
 
 
 def _supplementary_tables(root, registry, generated):
@@ -151,8 +174,8 @@ def _supplementary_tables(root, registry, generated):
         ('accuracy', 'Complete accuracy and calibration', ('task', 'model', 'representation', 'analysis', 'estimand'), ('n', 'positive', 'negative', 'estimate')),
         ('explanation_reliability', 'Explanation agreement and its comparison groups', ('task', 'model', 'representation', 'analysis', 'scenario', 'comparison', 'estimand'), ('n_pairs', 'estimate')),
         ('representativeness', 'Cohort characteristics', ('group', 'characteristic', 'value'), ('n', 'count', 'estimate')),
-        ('model_contrasts', 'Paired model contrasts', ('task', 'representation', 'model_a', 'model_b', 'estimand'), ('n_pairs', 'estimate')),
-        ('ridge_path', 'Ridge regularization path', ('task', 'representation', 'c', 'estimand'), ('n', 'estimate')),
+        ('model_contrasts', 'Paired model contrasts', ('task', 'representation', 'model_a', 'model_b', 'estimand'), ('n_pairs', 'n_primaries', 'estimate')),
+        ('ridge_path', 'Ridge regularization path', ('task', 'representation', 'c', 'estimand'), ('n', 'n_pairs', 'estimate')),
         ('discordance', 'RNA and pathology discordance', ('task', 'estimand'), ('n', 'n_discordant', 'n_concordant', 'estimate')),
         ('run_order', 'Run-order quality proxies and paired score bias', ('task', 'model', 'estimand'), ('n', 'p', 'estimate')),
         ('reader_context', 'Pathology reader and PAM50 context', ('task', 'reader_a', 'reader_b', 'estimand'), ('n', 'estimate')),
@@ -283,7 +306,7 @@ def run_tables(root, config):
                  int((discordance.loc[discordance['estimand'].eq('discordant_occupancy'), 'estimate'] < boundary).sum()),
                  'discordance.csv', format='count')
     _gray_zone(reliability, discordance, registry, generated, config)
-    _long_estimates(all_reliability, config, registry, generated)
+    _long_estimates(all_reliability, registry, generated)
     _supplementary_tables(root, registry, generated)
     external = json.loads((root / 'results/external_confirmation.json').read_text(encoding='utf-8'))
     if external['reason'] == 'frozen_universe_not_mapped':

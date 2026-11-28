@@ -1,9 +1,10 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage[margin=.85in]{geometry}
-\usepackage{amsmath,booktabs,longtable,graphicx}
+\usepackage{amsmath,array,booktabs,longtable,graphicx}
 \usepackage[numbers]{natbib}
 \usepackage[hidelinks]{hyperref}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \input{generated/numbers.tex}
 \title{Supplement to technical repeatability of RNA-seq classifier outputs in SCAN-B}
 \author{}
@@ -19,10 +20,14 @@ The dated protocol and frozen configuration accompany this supplement in \path{p
 Planning examined deposited label counts and sample identifiers, technical pair expression correlations including one low-correlation pair, per-gene expression ICC, selected genes' within-pair changes, and unsupervised cohort shift. The pilot generated no fitted classifier and no validation scores. It informed scope, the replicate strata, the use of tail-sensitive summaries, and the identity rule. The dated disclosure retains the individual planning summaries.
 
 \subsection{Deviations}
-Attribution additivity refers to raw margins because clipping may saturate log-odds. Repeatability of scores and decisions uses the prespecified clipped values. Gene variance decomposition and associated variance-ratio checks use additive raw margins. The per-bundle additivity and clipping diagnostics are in the score audit table. The optional external dataset required an independent comparison of its deposited gene annotation with the frozen rank universe.
+Attribution additivity refers to raw margins because clipping may saturate log-odds. Repeatability of scores and decisions uses the prespecified clipped values. Gene variance decomposition and associated variance-ratio checks use additive raw margins. Per-bundle additivity and clipping diagnostics are available in \path{results/tables/score_checks.csv}.
+
+We initialized the elastic-net solver from the development-fold dual problem and checked the penalized gradients and intercept after fitting. Fits that failed the checks proceeded through the original initialization and convergence fallbacks. The dated deviation record in \path{protocol/DEVIATIONS.md} documents the change and its development-only rationale. The optional external dataset required an independent comparison of its deposited gene annotation with the frozen rank universe.
 
 \section{Complete reliability results and sensitivities}
-Intervals are percentile tumor bootstraps unless otherwise specified in Methods. Exact binomial intervals apply to replicate flip proportions. NA denotes an undefined quantity, such as a ratio with zero denominator. The all-pairs, rank/log, threshold, label, recalibration, list-size, and kernel sensitivities are indicated by their associated input, analysis, set, or metric. Pathology-stratified estimates are exploratory.
+Intervals are percentile tumor bootstraps unless otherwise specified in Methods. Exact binomial intervals apply to replicate flip proportions. NA denotes an undefined quantity, such as a ratio with zero denominator. The paired and primary cohort sizes are shown separately. Expected reclassification uses the pairs as donors and the primaries as recipients. Gray-zone occupancy uses the primary cohort and a half-width estimated from the pairs. In the ridge regularization path, $n$ counts the tumors in the population used for the estimate. For expected reclassification, $n$ counts recipients, and the pair count identifies the donor sample. The all-pairs, rank/log, threshold, label, recalibration, list-size, and kernel sensitivities are indicated by their associated input, analysis, set, or metric. Pathology-stratified estimates are exploratory.
+
+The complete gene-level variance shares are in \path{results/tables/gene_noise_share.csv}. The oriented differences for the retained donor pairs are available in \path{results/noise_bank.parquet}, with gene order and identifiers described in \path{results/NOISE_BANK.md}.
 
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/s1_reliability.tex}}
 \input{generated/supplementary_results.tex}
