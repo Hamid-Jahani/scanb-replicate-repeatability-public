@@ -21,7 +21,7 @@
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
-Nested development is running. Follow `work/develop.log`. Completed task, model, and representation jobs have resume receipts in `work/development/`. After it finishes, verify cold-refit hashes, run `freeze`, and commit and tag the frozen manifest before any validation scoring. The stage guards, synthetic model refits, and synthetic attribution checks passed in the 33-test run.
+Nested development restarted on 2026-11-28. Follow `work/p3-develop.stdout.log` and `work/p3-develop.stderr.log`. Completed inner and outer folds have resume receipts in `work/development/`. GBT grid evaluation reuses the same-seed tree prefix, and elastic-net grid evaluation warm-starts successive penalties and checks all excluded coefficients. After development finishes, verify cold-refit hashes, run `freeze`, and commit and tag the frozen manifest before validation scoring. The 37-test run passed, including stage guards, synthetic refits, attribution checks, and scoring helpers. The scoring implementation is prepared and has only run on test inputs.
 
 GitHub backup is private and uses SSH. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
 

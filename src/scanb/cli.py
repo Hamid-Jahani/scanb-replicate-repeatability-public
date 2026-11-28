@@ -57,9 +57,11 @@ def main(argv=None):
         print(f'Frozen manifest contains {len(manifest["bundles"])} model bundles')
         return
     if args.stage == 'score':
-        from .freeze import verified_frozen_manifest
+        from .scoring import run_score
 
-        verified_frozen_manifest(root)
+        scores = run_score(root, config)
+        print(f'Scored {scores["sample"].nunique()} profiles for {scores["bundle"].nunique()} bundles')
+        return
     raise SystemExit(f'Stage {args.stage} has not been implemented')
 
 

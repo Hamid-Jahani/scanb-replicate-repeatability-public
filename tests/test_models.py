@@ -83,3 +83,48 @@ def test_development_stage_reads_only_development_expression_and_is_reproducible
     assert accessed == ['dev.parquet', 'dev.parquet']
     assert manifest_a == manifest_b
     assert 'ER--ridge--R-rank--primary' in manifest_a['bundles']
+
+
+def test_gbt_grid_shares_training_prefix_without_changing_predictions(monkeypatch):
+    from scanb import models
+
+    x = np.random.default_rng(42).normal(size=(60, 5))
+    y = (x[:, 0] + x[:, 3] > 0).astype(int)
+    grid = [{'max_depth': 2, 'n_estimators': rounds} for rounds in (4, 12)]
+    clip = CONFIG['scoring']['clip_probability']
+    expected = [models.scores(models.fit_estimator('gbt', entry, x, y, CONFIG, 52), x, clip) for entry in grid]
+    fits = []
+    original = models.fit_estimator
+
+    def record_fit(family, parameters, *args):
+        fits.append(parameters)
+        return original(family, parameters, *args)
+
+    monkeypatch.setattr(models, 'fit_estimator', record_fit)
+    actual = models._grid_scores('gbt', grid, x, y, x, CONFIG, 52)
+    np.testing.assert_array_equal(actual, expected)
+    assert fits == [grid[-1]]
+
+
+def test_saga_path_checks_inactive_features_and_matches_full_objective():
+    from scanb.models import fit_estimator, fit_saga_path, margin
+    from scipy.special import logit
+
+    rng = np.random.default_rng(5)
+    x = rng.normal(size=(110, 24))
+    y = (x[:, 18] + x[:, 20] * .7 + rng.normal(size=len(x)) * .5 > 0).astype(int)
+    grid = [{'C': .005}, {'C': .1}, {'C': .5}]
+    models = fit_saga_path(grid, x, y, CONFIG, 372)
+
+    def objective(model, c):
+        scores = margin(model, x)
+        return (np.logaddexp(0, scores) - y * scores).sum() + (
+            .5 * np.abs(model.weights).sum() + .25 * (model.weights ** 2).sum()
+        ) / c
+
+    for p, candidate in zip(grid, models, strict=True):
+        full = fit_estimator('elastic_net', p, x, y, CONFIG, 372)
+        assert objective(candidate, p['C']) <= objective(full, p['C']) + 1e-4
+    assert models[-1].weights[18] > 0
+    assert np.count_nonzero(models[0].weights) == 0
+    assert models[0].intercept == pytest.approx(logit(y.mean()))

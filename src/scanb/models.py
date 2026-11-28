@@ -71,7 +71,7 @@ def youden_threshold(labels, scores, target=0):
     return float(min(candidates, key=lambda threshold: (abs(threshold - target), threshold)))
 
 
-def _logistic(family, parameters, values, labels, config, seed):
+def _logistic(family, parameters, values, labels, config, seed, initial=None):
     if family == 'elastic_net':
         settings = config['models'][family]
         specifications = dict(penalty='elasticnet', solver='saga', l1_ratio=settings['l1_ratio'])
@@ -82,7 +82,11 @@ def _logistic(family, parameters, values, labels, config, seed):
         attempts = [(10_000, 1e-4)]
     for iterations, tolerance in attempts:
         estimator = LogisticRegression(**specifications, **parameters, random_state=seed,
-                                       max_iter=iterations, tol=tolerance)
+                                       max_iter=iterations, tol=tolerance, warm_start=initial is not None)
+        if initial is not None:
+            weights, intercept = initial
+            estimator.coef_ = np.array(weights[None], copy=True)
+            estimator.intercept_ = np.array([intercept])
         with warnings.catch_warnings(record=True) as messages:
             warnings.simplefilter('always', ConvergenceWarning)
             estimator.fit(values, labels)
@@ -90,6 +94,32 @@ def _logistic(family, parameters, values, labels, config, seed):
             return Estimator(family, weights=estimator.coef_[0].astype(np.float64),
                              intercept=float(estimator.intercept_[0]))
     raise RuntimeError(f'{family} did not converge after the protocol fallbacks for {parameters}')
+
+
+def fit_saga_path(grid, values, labels, config, seed):
+    """Warm-start the same elastic-net objectives and check excluded coefficients."""
+    ratio = config['models']['elastic_net']['l1_ratio']
+    weights = np.zeros(values.shape[1])
+    intercept = float(logit(labels.mean()))
+    gradient = values.T @ (labels.mean() - labels)
+    fitted = []
+    for parameters in grid:
+        penalty = ratio / parameters['C']
+        active = (weights != 0) | (np.abs(gradient) > penalty)
+        if active.any():
+            while True:
+                fit = _logistic('elastic_net', parameters, np.ascontiguousarray(values[:, active]), labels,
+                                config, seed, initial=(weights[active], intercept))
+                weights = np.zeros_like(weights)
+                weights[active] = fit.weights
+                intercept = fit.intercept
+                gradient = values.T @ (expit(values @ weights + intercept) - labels)
+                missing = ~active & (np.abs(gradient) > penalty + 1e-9)
+                if not missing.any():
+                    break
+                active |= missing
+        fitted.append(Estimator('elastic_net', weights=weights.copy(), intercept=intercept))
+    return fitted
 
 
 def fit_estimator(family, parameters, values, labels, config, seed):
@@ -117,9 +147,11 @@ def load_booster(model):
     return booster
 
 
-def margin(model, inputs):
+def margin(model, inputs, *, tree_limit=0):
     if model.family == 'gbt':
-        return load_booster(model).inplace_predict(inputs, predict_type='margin').astype(np.float64)
+        return load_booster(model).inplace_predict(
+            inputs, predict_type='margin', iteration_range=(0, tree_limit),
+        ).astype(np.float64)
     if model.family == 'ktsp':
         return rule_votes(inputs, model.rules).mean(axis=1)
     return inputs @ model.weights + model.intercept
@@ -166,16 +198,39 @@ def _grid_scores(family, grid, values, labels, evaluate, config, seed):
         longest = fit_rules(values, labels, max(parameters['k'] for parameters in grid))
         votes = rule_votes(evaluate, longest)
         return np.array([votes[:, :parameters['k']].mean(axis=1) for parameters in grid])
+    if family == 'gbt':
+        by_depth = {}
+        for parameters in grid:
+            depth = parameters['max_depth']
+            by_depth[depth] = max(by_depth.get(depth, 0), parameters['n_estimators'])
+        boosters = {depth: load_booster(fit_estimator(
+            family, dict(max_depth=depth, n_estimators=rounds), values, labels, config, seed,
+        )) for depth, rounds in by_depth.items()}
+        limit = logit(1 - clip)
+        return np.array([boosters[p['max_depth']].inplace_predict(
+            evaluate, predict_type='margin', iteration_range=(0, p['n_estimators']),
+        ).astype(np.float64).clip(-limit, limit) for p in grid])
+    if family == 'elastic_net':
+        return np.array([scores(model, evaluate, clip)
+                         for model in fit_saga_path(grid, values, labels, config, seed)])
     return np.array([scores(fit_estimator(family, parameters, values, labels, config, seed), evaluate, clip)
                      for parameters in grid])
 
 
-def _selection(family, grid, values, labels, config, seed):
+def _store_json(path, data):
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(data, sort_keys=True), encoding='utf-8')
+    temporary.replace(path)
+
+
+def _selection(family, grid, values, labels, config, seed, checkpoint):
     if len(grid) == 1:
         return 0
-    losses = np.zeros(len(grid))
+    losses = json.loads(checkpoint.read_text(encoding='utf-8')) if checkpoint.is_file() else []
     clip = config['scoring']['clip_probability']
     for fold, (fit, assess) in enumerate(_folds(labels, config['cross_validation']['inner'], seed)):
+        if fold < len(losses):
+            continue
         predicted = _grid_scores(family, grid, values[fit], labels[fit], values[assess], config,
                                  stable_seed(seed, 'inner-fit', fold))
         if family == 'ktsp':
@@ -183,8 +238,9 @@ def _selection(family, grid, values, labels, config, seed):
             loss = [-balanced_accuracy_score(labels[assess], score >= threshold) for score in predicted]
         else:
             loss = [log_loss(labels[assess], np.clip(expit(score), clip, 1 - clip)) for score in predicted]
-        losses += loss
-    return int(losses.argmin())
+        losses.append(loss)
+        _store_json(checkpoint, losses)
+    return int(np.sum(losses, axis=0).argmin())
 
 
 def _threshold(family, labels, predicted, config):
@@ -202,7 +258,7 @@ def _development_record(bundle, labels, predicted):
                 balanced_accuracy=balanced_accuracy_score(labels, predicted >= bundle.threshold))
 
 
-def _nested_fit(task, family, representation, analysis, basis, raw, labels, config):
+def _nested_fit(task, family, representation, analysis, basis, raw, labels, config, folds):
     fit_family = 'ridge' if family == 'permuted_ridge' else family
     genes = _features_for_family(basis, task, fit_family, config)
     values = np.ascontiguousarray(basis.transform(raw, representation, genes, standardize=fit_family != 'ktsp'))
@@ -220,22 +276,31 @@ def _nested_fit(task, family, representation, analysis, basis, raw, labels, conf
     outer = config['cross_validation']['outer']
 
     for fold, (fit, assess) in enumerate(_folds(labels, outer, stable_seed(seed, 'outer'))):
-        selection = _selection(fit_family, grid, values[fit], labels[fit], config,
-                               stable_seed(seed, 'select', fold))
-        fold_seed = stable_seed(seed, 'outer-fit', fold)
-        if keep_path:
-            predicted = _grid_scores(fit_family, grid, values[fit], labels[fit], values[assess], config,
-                                     fold_seed)
-            path_oof[:, assess] += predicted
-            selected_oof[assess] += predicted[selection]
+        receipt = folds / f'outer-{fold:02d}.json'
+        if receipt.is_file():
+            saved = json.loads(receipt.read_text(encoding='utf-8'))
+            predicted = np.asarray(saved['predicted'])
+            selection = saved['selection']
         else:
-            model = fit_estimator(fit_family, grid[selection], values[fit], labels[fit], config, fold_seed)
-            selected_oof[assess] += scores(model, values[assess], clip)
+            selection = _selection(fit_family, grid, values[fit], labels[fit], config,
+                                   stable_seed(seed, 'select', fold), folds / f'inner-{fold:02d}.json')
+            fold_seed = stable_seed(seed, 'outer-fit', fold)
+            if keep_path:
+                predicted = _grid_scores(fit_family, grid, values[fit], labels[fit], values[assess], config,
+                                         fold_seed)
+            else:
+                model = fit_estimator(fit_family, grid[selection], values[fit], labels[fit], config, fold_seed)
+                predicted = scores(model, values[assess], clip)
+            _store_json(receipt, {'selection': selection, 'predicted': predicted.tolist()})
+        if keep_path:
+            path_oof[:, assess] += predicted
+        selected_oof[assess] += predicted[selection] if keep_path else predicted
         repetitions[assess] += 1
     if not np.all(repetitions == outer['repeats']):
         raise RuntimeError('Nested cross-validation missed an out-of-fold prediction')
     selected_oof /= repetitions
-    chosen = _selection(fit_family, grid, values, labels, config, stable_seed(seed, 'select-full'))
+    chosen = _selection(fit_family, grid, values, labels, config, stable_seed(seed, 'select-full'),
+                        folds / 'inner-full.json')
     final_seed = stable_seed(seed, 'fit-full')
 
     def bundle_for(parameters, predicted, label):
@@ -275,9 +340,11 @@ def _write_job(cache, task, family, representation, analysis, basis, raw, labels
     receipt = cache / f'{job}.done'
     if receipt.is_file():
         return job, json.loads(receipt.read_text(encoding='utf-8'))
+    folds = cache / job
+    folds.mkdir(exist_ok=True)
     print(f'Developing {job}', flush=True)
     with threadpool_limits(limits=1, user_api='blas'):
-        entries = _nested_fit(task, family, representation, analysis, basis, raw, labels, config)
+        entries = _nested_fit(task, family, representation, analysis, basis, raw, labels, config, folds)
     bundles = []
     records = []
     for bundle, record in entries:
@@ -290,14 +357,12 @@ def _write_job(cache, task, family, representation, analysis, basis, raw, labels
         if record is not None:
             records.append(record)
     result = {'bundles': bundles, 'records': records}
-    temporary = receipt.with_suffix('.tmp')
-    temporary.write_text(json.dumps(result, sort_keys=True), encoding='utf-8')
-    temporary.replace(receipt)
+    _store_json(receipt, result)
     print(f'Completed {job}', flush=True)
     return job, result
 
 
-def run_develop(root, config, *, families=None, workers=4, rebuild=False):
+def run_develop(root, config, *, families=None, workers=10, rebuild=False):
     """Fit exclusively from the development parquet and development series matrix."""
     work = root / 'work'
     path = work / 'dev.parquet'
@@ -334,7 +399,15 @@ def run_develop(root, config, *, families=None, workers=4, rebuild=False):
 
     if rebuild:
         for task, family, representation, analysis, _labels in jobs:
-            (cache / ('--'.join((task, family, representation, analysis)) + '.done')).unlink(missing_ok=True)
+            key = '--'.join((task, family, representation, analysis))
+            (cache / f'{key}.done').unlink(missing_ok=True)
+            for checkpoint in (cache / key).glob('*.json'):
+                checkpoint.unlink()
+
+    order = {name: index for index, name in enumerate(('elastic_net', 'gbt', 'ktsp', 'ridge',
+                                                       'permuted_ridge', 'single_gene'))}
+    # Dispatch long jobs early so they overlap the shorter fits.
+    jobs.sort(key=lambda job: order[job[1]])
     with joblib.parallel_config(backend='loky', inner_max_num_threads=1):
         completed = joblib.Parallel(n_jobs=workers, temp_folder=work, max_nbytes='8M')(
             joblib.delayed(_write_job)(cache, task, family, representation, analysis, basis, raw, labels, config)
