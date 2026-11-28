@@ -86,5 +86,9 @@ def test_frozen_hash_depends_on_model_values_and_not_numpy_dtype_aliasing(tmp_pa
     assert original != parallel
     assert frozen == repeated
     assert frozen != changed
-    restored = joblib.load(tmp_path / 'parallel' / repeated['bundles']['ridge']['path'])
+    raw_path = tmp_path / 'parallel' / parallel['bundles']['ridge']['path']
+    frozen_path = tmp_path / 'parallel' / repeated['bundles']['ridge']['path']
+    assert frozen_path != raw_path
+    assert frozen_path.parent == raw_path.parent
+    restored = joblib.load(frozen_path)
     np.testing.assert_array_equal(restored.estimator.weights.view(np.uint64), estimator.weights.view(np.uint64))

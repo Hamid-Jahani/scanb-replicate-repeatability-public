@@ -59,8 +59,8 @@ def _canonical_manifest(root, source):
                         means={name: _canonical_array(values) for name, values in basis.means.items()},
                         scales={name: _canonical_array(values) for name, values in basis.scales.items()})
         estimator = replace(estimator, weights=_canonical_array(estimator.weights), rules=_canonical_array(estimator.rules))
-        target = current.parent / 'frozen' / current.name
-        target.parent.mkdir(exist_ok=True)
+        # Ridge-path reporting reads the fold checkpoints beside the bundles.
+        target = current.with_suffix('.frozen.joblib')
         temporary = target.with_suffix('.tmp')
         joblib.dump(replace(bundle, basis=basis, estimator=estimator), temporary, compress=3, protocol=5)
         temporary.replace(target)
