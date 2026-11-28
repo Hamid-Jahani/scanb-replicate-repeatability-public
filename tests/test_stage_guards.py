@@ -51,3 +51,40 @@ def test_score_rejects_tampered_frozen_bundle_before_validation(tmp_path):
     artifact.write_bytes(b'tampered bundle')
     with pytest.raises(SystemExit, match='hash mismatch'):
         verified_frozen_manifest(tmp_path)
+
+
+def test_frozen_hash_depends_on_model_values_and_not_numpy_dtype_aliasing(tmp_path):
+    from dataclasses import replace
+
+    import joblib
+    import numpy as np
+
+    from scanb.features import Basis
+    from scanb.freeze import _canonical_manifest
+    from scanb.models import Bundle, Estimator, file_hash
+
+    genes = ('a', 'b')
+    values = [-0.0, np.nextafter(1.0, 2.0)]
+    means = {key: np.array(values) for key in ('R-rank', 'R-log')}
+    basis = Basis(genes, genes, genes, genes, np.array([0, 1]), means, means.copy())
+    estimator = Estimator('ridge', np.array(values))
+    model = Bundle('ER', 'ridge', 'R-rank', 'primary', basis, genes, estimator, 0.125, {'C': 0.25}, 5)
+    separate_means = {key: np.array(values, dtype=value.dtype.newbyteorder('=')) for key, value in means.items()}
+    same_model = replace(model, basis=replace(basis, means=separate_means, scales=separate_means.copy()))
+    different_model = replace(same_model, threshold=0.25)
+
+    def artifact(root, bundle):
+        path = root / 'work/development/signature/ridge.joblib'
+        path.parent.mkdir(parents=True)
+        joblib.dump(bundle, path, compress=3, protocol=5)
+        manifest = {'inputs': {}, 'bundles': {'ridge': {'path': path.relative_to(root).as_posix(), 'sha256': file_hash(path)}}}
+        return manifest, _canonical_manifest(root, manifest)
+
+    original, frozen = artifact(tmp_path / 'original', model)
+    parallel, repeated = artifact(tmp_path / 'parallel', same_model)
+    _, changed = artifact(tmp_path / 'changed', different_model)
+    assert original != parallel
+    assert frozen == repeated
+    assert frozen != changed
+    restored = joblib.load(tmp_path / 'parallel' / repeated['bundles']['ridge']['path'])
+    np.testing.assert_array_equal(restored.estimator.weights.view(np.uint64), estimator.weights.view(np.uint64))

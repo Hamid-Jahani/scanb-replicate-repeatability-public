@@ -1,9 +1,14 @@
 """Seal model hashes before validation scoring and verify them against Git."""
 
+from dataclasses import replace
+from hashlib import sha256
 import json
 import os
 import shutil
 import subprocess
+
+import joblib
+import numpy as np
 
 from .cli import require_tag
 from .models import file_hash, run_develop
@@ -32,6 +37,41 @@ def _tag_manifest(root):
     return json.loads(result.stdout)
 
 
+def _canonical_array(values):
+    if values is None:
+        return None
+    result = np.empty(values.shape, dtype=np.dtype(values.dtype.str))
+    result[...] = values
+    return result
+
+
+def _canonical_manifest(root, source):
+    _verify_artifacts(root, source)
+    artifacts = {}
+    for key, entry in source['bundles'].items():
+        current = root / entry['path']
+        bundle = joblib.load(current)
+        basis = bundle.basis
+        estimator = bundle.estimator
+        # Parallel pickling may create separate dtype objects for equal arrays.
+        # Reallocate through NumPy's native dtype before freezing the file bytes.
+        basis = replace(basis, indices=_canonical_array(basis.indices),
+                        means={name: _canonical_array(values) for name, values in basis.means.items()},
+                        scales={name: _canonical_array(values) for name, values in basis.scales.items()})
+        estimator = replace(estimator, weights=_canonical_array(estimator.weights), rules=_canonical_array(estimator.rules))
+        target = current.parent / 'frozen' / current.name
+        target.parent.mkdir(exist_ok=True)
+        temporary = target.with_suffix('.tmp')
+        joblib.dump(replace(bundle, basis=basis, estimator=estimator), temporary, compress=3, protocol=5)
+        temporary.replace(target)
+        artifacts[key] = {'path': target.relative_to(root).as_posix(), 'sha256': file_hash(target)}
+    return {**source, 'bundles': artifacts}
+
+
+def _manifest_bytes(manifest):
+    return (json.dumps(manifest, indent=2, sort_keys=True) + '\n').encode('utf-8')
+
+
 def verified_frozen_manifest(root):
     require_tag(root, 'models-frozen-v1')
     file = root / MANIFEST
@@ -51,13 +91,17 @@ def freeze(root):
     dev_manifest = root / 'work/develop_manifest.json'
     if not dev_manifest.is_file():
         raise SystemExit('Run develop before freeze')
-    manifest = json.loads(dev_manifest.read_text(encoding='utf-8'))
-    if commit.returncode == 0 and manifest != _tag_manifest(root):
+    source = json.loads(dev_manifest.read_text(encoding='utf-8'))
+    tagged = _tag_manifest(root) if commit.returncode == 0 else None
+    manifest = source if tagged == source else _canonical_manifest(root, source)
+    if tagged is not None and manifest != tagged:
         raise SystemExit('Development refit does not reproduce the frozen model manifest')
     _verify_artifacts(root, manifest)
     result = root / MANIFEST
     result.parent.mkdir(exist_ok=True)
-    shutil.copyfile(dev_manifest, result)
+    temporary = result.with_suffix('.tmp')
+    temporary.write_bytes(_manifest_bytes(manifest))
+    temporary.replace(result)
     tables = result.parent / 'tables'
     tables.mkdir(exist_ok=True)
     shutil.copyfile(root / 'work/development_performance.csv', tables / 'development_performance.csv')
@@ -70,8 +114,8 @@ def verify_cold_refit(root, config, *, workers):
     expected_file = work / 'develop_manifest.json'
     if not expected_file.is_file():
         raise SystemExit('Complete the first development fit before cold-refit verification')
-    expected = json.loads(expected_file.read_text(encoding='utf-8'))
-    manifest_hash = file_hash(expected_file)
+    expected = _canonical_manifest(root, json.loads(expected_file.read_text(encoding='utf-8')))
+    manifest_hash = sha256(_manifest_bytes(expected)).hexdigest()
     receipt = root / 'results/model_refit_verified.json'
     if receipt.is_file():
         prior = json.loads(receipt.read_text(encoding='utf-8'))
@@ -90,7 +134,7 @@ def verify_cold_refit(root, config, *, workers):
             os.link(source, target)
         if file_hash(source) != file_hash(target):
             raise SystemExit(f'Cold-refit input differs from the first run: {target.name}')
-    result = run_develop(scratch, config, workers=workers)
+    result = _canonical_manifest(scratch, run_develop(scratch, config, workers=workers))
     if result != expected:
         different = sorted(key for key in expected['bundles'] if expected['bundles'][key] != result['bundles'].get(key))
         raise SystemExit(f'Cold refit manifest mismatch for {len(different)} bundles: {different[:5]}')
