@@ -3,7 +3,7 @@
 | Phase | Status |
 |---|---|
 | P0 Bootstrap | Complete |
-| P1 Ingest | Pending |
+| P1 Ingest | Complete |
 | P2 Protocol lock | Pending |
 | P3 QC, development and freeze | Pending |
 | P4 Score and attribute | Pending |
@@ -19,4 +19,4 @@
 
 ## Next action
 
-Start P1 with the ingestion tests. P0 verified Python 3.12 and the pinned dependencies, `pytest` with no tests yet, available disk above 1.5 GB, and six input checksums. The validation expression archive has been hashed as a compressed file only.
+Start P2 with metadata-only external scouting and the stage-guard tests. P1 generated the shared-gene float32 Parquets and pair table. All ten ingestion tests passed. Validation expression was read for format, identity columns, and schema only. QC and modeling have not started.
