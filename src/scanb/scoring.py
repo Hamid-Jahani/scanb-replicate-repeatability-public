@@ -82,6 +82,32 @@ def _write_atomic_csv(data, path):
     temporary.replace(path)
 
 
+def _write_atomic_npz(path, **arrays):
+    temporary = path.with_suffix('.tmp')
+    with temporary.open('wb') as stream:
+        np.savez_compressed(stream, **arrays)
+    temporary.replace(path)
+
+
+def load_attributions(path, shared_inputs):
+    """Read dense or factorized attributions, reusing inputs within a consumer run."""
+    with np.load(path) as archive:
+        if 'values' in archive:
+            values = archive['values']
+        else:
+            inputs_path = path.with_name(archive['shared_inputs'].item())
+            if inputs_path not in shared_inputs:
+                with np.load(inputs_path) as inputs:
+                    shared_inputs[inputs_path] = inputs['rows'], inputs['values']
+            rows, inputs = shared_inputs[inputs_path]
+            profile_indices = archive['profile_indices']
+            positions = np.searchsorted(rows, profile_indices)
+            if np.any(positions >= len(rows)) or not np.array_equal(rows[positions], profile_indices):
+                raise ValueError(f'Attribution cache {inputs_path} is missing a requested profile for {path.name}')
+            values = inputs[np.ix_(positions, archive['gene_indices'])] * archive['weights']
+        return archive['samples'], values, archive['genes'], archive['reference']
+
+
 def _transformed_profiles(expression, basis, config):
     raw = np.ascontiguousarray(expression.loc[list(basis.genes)].to_numpy().T)
     processed = {}
@@ -122,6 +148,7 @@ def run_score(root, config):
                tables / 'explanation_matches.csv', tables / 'score_checks.csv']
     if receipt.is_file() and all(path.is_file() for path in outputs):
         cached = json.loads(receipt.read_text(encoding='utf-8'))
+        # Existing dense archives remain readable. New receipts include the shared input files too.
         if cached['inputs'] == signature and all((attributions / name).is_file() for name in cached['attributions']):
             return pd.read_parquet(outputs[0])
     receipt.unlink(missing_ok=True)
@@ -143,6 +170,7 @@ def run_score(root, config):
     basis = joblib.load(root / next(iter(manifest['bundles'].values()))['path']).basis
     prepared = _transformed_profiles(matrix, basis, config)
     gene_index = pd.Index(basis.modeled)
+    retained_rows = {}
 
     with threadpool_limits(limits=1, user_api='blas'):
         for key, entry in manifest['bundles'].items():
@@ -188,20 +216,31 @@ def run_score(root, config):
                 if error.max() > tolerance:
                     raise ValueError(f'Attributions do not sum to the frozen margin for {key}')
                 destination = attributions / f'{key}.npz'
-                temporary = destination.with_suffix('.tmp')
                 attribution_genes = bundle.genes
                 if bundle.family == 'single_gene':
                     attribution_genes = (*bundle.genes, *(gene for gene in basis.panel if gene not in bundle.genes))
                     values = np.pad(values, ((0, 0), (0, len(attribution_genes) - len(bundle.genes))))
-                with temporary.open('wb') as file:
-                    np.savez_compressed(file, samples=observed.to_numpy(dtype=str), values=values,
-                                        reference=reference, genes=np.asarray(attribution_genes, dtype=str))
-                temporary.replace(destination)
+                if model.family in ('ridge', 'elastic_net'):
+                    retained_rows.setdefault(bundle.representation, set()).update(target)
+                    payload = dict(shared_inputs=f'inputs-{bundle.representation}.npz', profile_indices=target,
+                                   gene_indices=indices, weights=model.weights)
+                else:
+                    payload = dict(values=values)
+                _write_atomic_npz(destination, samples=observed.to_numpy(dtype=str), reference=reference,
+                                  genes=np.asarray(attribution_genes, dtype=str), **payload)
                 cache_names.append(destination.name)
                 check.update(attribution_n=len(target), max_additivity_error=float(error.max()))
                 if _file_bytes(work) > config['resources']['maximum_work_bytes']:
                     raise OSError('Working cache exceeds 1.5 GB')
             check_rows.append(check)
+
+    for representation, selected_rows in retained_rows.items():
+        rows = np.asarray(sorted(selected_rows), dtype=np.intp)
+        destination = attributions / f'inputs-{representation}.npz'
+        _write_atomic_npz(destination, rows=rows, values=prepared[representation][1][rows])
+        cache_names.append(destination.name)
+        if _file_bytes(work) > config['resources']['maximum_work_bytes']:
+            raise OSError('Working cache exceeds 1.5 GB')
 
     score_data = pd.concat(score_frames, ignore_index=True)
     temporary = outputs[0].with_suffix('.tmp')

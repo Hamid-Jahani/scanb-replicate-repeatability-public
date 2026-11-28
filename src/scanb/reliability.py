@@ -14,7 +14,7 @@ from .bootstrap import bootstrap_err, counts, draws, percentiles
 from .io_geo import load_validation_metadata
 from .labels import validation_labels
 from .models import stable_seed
-from .scoring import _write_atomic_csv, calibration_intercept
+from .scoring import _write_atomic_csv, calibration_intercept, load_attributions
 
 
 def within_sd(difference):
@@ -219,12 +219,7 @@ def crossfit_offset(scores, labels, reference_mask, folds, seed):
     return calibrated
 
 
-def _attribution_pairs(file, pairs, matches, k_values, config, seed, model):
-    if not file.is_file() or model == 'majority':
-        return []
-    with np.load(file) as archive:
-        profiles = pd.Index(archive['samples'])
-        values = archive['values']
+def _attribution_pairs(profiles, values, pairs, matches, k_values, config, seed, model):
     earlier = values[profiles.get_indexer(pairs['earlier'])]
     later = values[profiles.get_indexer(pairs['later'])]
     positions = profiles.get_indexer(matches.reindex(pairs['primary'])['match'])
@@ -293,6 +288,7 @@ def run_reliability(root, config):
     rows, descriptors, pflip, accuracies, shares = [], [], [], [], []
     master = config['master_seed']
     k = config['estimands']['top_k']
+    shared_inputs = {}
     with threadpool_limits(limits=2, user_api='blas'):
         for key, frame in scores.groupby('bundle', sort=False):
             frame = frame.set_index('sample')
@@ -329,6 +325,11 @@ def run_reliability(root, config):
                     selected = pair_labels.eq(code).fillna(False).to_numpy(dtype=bool)
                     selections.append((f'exploratory_pathology_{code}', passed.loc[selected], raw, tau, False))
             bundle_matches = matches.loc[matches['bundle'].eq(key)].set_index('primary')
+            attributed = None
+            cache = work / 'attributions' / f'{key}.npz'
+            if current['model'] != 'majority' and cache.is_file():
+                samples, values, genes, _ = load_attributions(cache, shared_inputs)
+                attributed = pd.Index(samples), values, genes
             for scenario, subset, observed, threshold, kernel in selections:
                 info = dict(**annot, scenario=scenario)
                 seed = stable_seed(master, 'reliability', scenario)
@@ -337,17 +338,16 @@ def run_reliability(root, config):
                 rows.extend(metric)
                 if scenario == 'qc':
                     pflip.append(pd.DataFrame(dict(**annot, sample=primaries, flip_probability=probability)))
-                if len(subset) and scenario in ('qc', 'all_pairs'):
+                if attributed is not None and len(subset) and scenario in ('qc', 'all_pairs'):
                     k_values = [k, *config['estimands']['sensitivity_top_k']] if is_main and is_ridge else [k]
-                    output = _attribution_pairs(work / 'attributions' / f'{key}.npz', subset, bundle_matches,
-                                                k_values, config, seed, current['model'])
+                    index, values, _ = attributed
+                    output = _attribution_pairs(index, values, subset, bundle_matches, k_values, config, seed, current['model'])
                     descriptors.extend(dict(**info, **value) for value in output)
                 if scenario == 'qc' and current['model'] not in ('ktsp', 'majority'):
-                    with np.load(work / 'attributions' / f'{key}.npz') as cached:
-                        index = pd.Index(cached['samples'])
-                        values = cached['values']
-                        delta = values[index.get_indexer(subset['later'])] - values[index.get_indexer(subset['earlier'])]
-                        genes = cached['genes']
+                    if attributed is None:
+                        raise FileNotFoundError(f'Missing attribution cache for {key}: {cache}')
+                    index, values, genes = attributed
+                    delta = values[index.get_indexer(subset['later'])] - values[index.get_indexer(subset['earlier'])]
                     difference = frame.loc[subset['later'], 'margin'].to_numpy() - frame.loc[subset['earlier'], 'margin'].to_numpy()
                     point, lower, upper = noise_shares(delta, difference, config['estimands']['gene_bootstrap'],
                                                        stable_seed(seed, 'gene-variance'), config['estimands']['confidence'])
