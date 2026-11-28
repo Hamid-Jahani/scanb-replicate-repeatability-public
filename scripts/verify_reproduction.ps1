@@ -71,6 +71,8 @@ Push-Location -LiteralPath $clone
 try {
     uv sync --locked
     if ($LASTEXITCODE -ne 0) { throw 'Fresh environment setup failed.' }
+    uv run python -m scanb.audit $clone --preflight
+    if ($LASTEXITCODE -ne 0) { throw 'The reviewed commit must contain the internal review records.' }
     uv run python -u -m scanb.cli all --workers $Workers
     if ($LASTEXITCODE -ne 0) { throw 'Fresh pipeline run failed.' }
     uv run python -m scanb.audit $study $clone

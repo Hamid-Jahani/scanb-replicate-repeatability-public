@@ -5,7 +5,7 @@
 | P0 Bootstrap | Complete |
 | P1 Ingest | Complete |
 | P2 Protocol lock | Complete at `protocol-v1` |
-| P3 QC, development and freeze | Identity QC complete. Nested fitting resumed from saved folds with four workers after an eight-worker run aborted. |
+| P3 QC, development and freeze | Identity QC complete. Nested fitting resumed from saved folds with six workers after memory headroom recovered. |
 | P4 Score and attribute | Code tested on fixtures. Waiting for model freeze. |
 | P5 Reliability | Code tested on fixtures. Waiting for frozen scores. |
 | P6 Comparisons and sources | Code tested on fixtures. Waiting for reliability results. |
