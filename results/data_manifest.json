@@ -1,0 +1,32 @@
+[
+  {
+    "path": "datasets/GSE81538_gene_expression_405_transformed.csv.gz",
+    "size_bytes": 54838076,
+    "sha256": "9da259a9b08ef794890cbf55a738856870d12b6d455da75874e1d6849ed39181"
+  },
+  {
+    "path": "datasets/GSE81538_pathology_consensus_key.xlsx",
+    "size_bytes": 5988,
+    "sha256": "3508ad850f3b63c11aece7418b6543cd8bb4ec583afcd76870d4f757efea462c"
+  },
+  {
+    "path": "datasets/GSE81538_series_matrix.txt.gz",
+    "size_bytes": 33594,
+    "sha256": "619a149dc1998c0857a6a6bed83ce3855652c049e56f36d9572ef056250cc79c"
+  },
+  {
+    "path": "datasets/GSE96058_gene_expression_3273_samples_and_136_replicates_transformed.csv.gz",
+    "size_bytes": 591676211,
+    "sha256": "3c717baf7960e1f1477a72744a399a42fabba113c9e7ecb3d55997574d7e9732"
+  },
+  {
+    "path": "datasets/GSE96058-GPL11154_series_matrix.txt.gz",
+    "size_bytes": 218719,
+    "sha256": "47e4e488911f688a9c9ac7a0bb1223a22259ca1dcae2a1a7501ae5b5e55794ce"
+  },
+  {
+    "path": "datasets/GSE96058-GPL18573_series_matrix.txt.gz",
+    "size_bytes": 42307,
+    "sha256": "89e8bd7305d2700b64ed202c6beae628cad51459b79d57e374226913b0a1d711"
+  }
+]

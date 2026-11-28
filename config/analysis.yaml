@@ -1,0 +1,85 @@
+master_seed: 20261127
+python_hash_seed: 0
+inputs:
+  development_expression: GSE81538_gene_expression_405_transformed.csv.gz
+  development_metadata: GSE81538_series_matrix.txt.gz
+  validation_expression: GSE96058_gene_expression_3273_samples_and_136_replicates_transformed.csv.gz
+  validation_metadata:
+    - GSE96058-GPL11154_series_matrix.txt.gz
+    - GSE96058-GPL18573_series_matrix.txt.gz
+sets:
+  development: 405
+  primaries: 3273
+  non_replicated_primaries: 3137
+  pairs: 136
+  pair_difference: later_minus_earlier
+  qc_rank: 1
+  qc_correlation: spearman
+  qc_require_reciprocal: true
+tasks:
+  ER: {development: er consensus, operator: ge, cutoff: 2, sensitivity_cutoff: 1, positive: 315, negative: 90, validation: er status, validation_positive: '1', gene: ESR1}
+  PgR: {development: pgr consensus, operator: ge, cutoff: 2, sensitivity_cutoff: 1, positive: 267, negative: 138, validation: pgr status, validation_positive: '1', gene: PGR}
+  HER2: {development: her2 consensus, operator: eq, cutoff: 1, positive: 86, negative: 319, validation: her2 status, validation_positive: '1', gene: ERBB2}
+  Ki67: {development: ki67 consensus, operator: gt, cutoff: 20, positive: 174, negative: 231, validation: ki67 status, validation_positive: '1', gene: MKI67}
+  NHG: {development: nhg consensus, operator: eq, cutoff: 3, positive: 190, negative: 215, validation: nhg, validation_positive: G3, gene: AURKA}
+features:
+  shared_genes: 18213
+  median_minimum: 0.0
+  panel_size: 5000
+  rank_ties: average
+  rank_range: [0, 1]
+  representations: [R-rank, R-log]
+  floor: -3.321928
+models:
+  single_gene: {penalty: null, solver: lbfgs}
+  ridge: {penalty: l2, solver: lbfgs, c_grid: {start: -5, stop: 1, size: 13}}
+  elastic_net: {penalty: elasticnet, solver: saga, l1_ratio: 0.5, c_grid: {start: -3, stop: 1, size: 9}, max_iter: 10000, fallback_max_iter: 50000, fallback_tol: 0.001}
+  gbt: {tree_method: hist, max_depth: [2, 3], n_estimators: [100, 300], learning_rate: 0.05, subsample: 0.8, colsample_bytree: 0.3, min_child_weight: 2, reproducibility_fallback_jobs: 1}
+  ktsp: {candidate_genes: 1000, k: [11, 25, 51], disjoint: true, threshold: 0.5}
+  controls: [majority, permuted_ridge, norm_matched_random]
+cross_validation:
+  inner: {folds: 5, repeats: 3, loss: log_loss, ktsp_metric: balanced_accuracy}
+  outer: {folds: 5, repeats: 5}
+scoring:
+  clip_probability: 0.000001
+  threshold: youden_oof_mean
+  youden_tie_target: 0.0
+  sensitivity_threshold: 0.0
+  linear_additivity_tol: 1.0e-8
+  gbt_additivity_tol: 1.0e-4
+  fixed_random_primaries: 300
+estimands:
+  confidence: 0.95
+  score_bootstrap: 10000
+  gene_bootstrap: 2000
+  err_bootstrap: 2000
+  mad_scale: 1.4826
+  limits_quantiles: [0.025, 0.975]
+  repeatability_quantile: 0.95
+  gray_zone_quantile: 0.90
+  margin_strata: 3
+  top_k: 10
+  sensitivity_top_k: [5, 20]
+  donor_kernel_bandwidth_sd: 0.5
+  discordance_flip_probability: 0.05
+noise:
+  generators: [G1, G2, G3]
+  vr_null_draws: 2000
+  predictive_bounds: [0.50, 0.80, 0.95]
+  pinball_quantile: 0.90
+  doses: [0, 0.5, 1, 2, 4]
+  linear_err_tolerance: 1.0e-9
+training_refits: {ridge: 200, gbt: 100}
+sensitivity: [R-log, all_pairs, cross_fitted_intercept, zero_threshold, er_pgr_one_percent, top_5_and_20, kernel_weighted_err]
+wording:
+  icc_boundaries: [0.5, 0.75, 0.9]
+  err_boundaries: [0.01, 0.05]
+  discordance_gray_zone: 0.20
+resources:
+  minimum_free_bytes: 1500000000
+  maximum_work_bytes: 1500000000
+external_confirmation:
+  doi: 10.17632/yzxtxn4nmd
+  minimum_pairs: 50
+  maximum_expression_bytes: 3000000000
+  minimum_free_after_download_bytes: 2000000000

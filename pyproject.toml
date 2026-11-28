@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "scanb"
+version = "0.1.0"
+description = "Technical repeatability of frozen SCAN-B classifiers"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.2.6",
+    "pandas==2.2.3",
+    "pyarrow==20.0.0",
+    "scipy==1.15.3",
+    "scikit-learn==1.6.1",
+    "xgboost==3.0.2",
+    "matplotlib==3.10.3",
+    "pyyaml==6.0.2",
+    "joblib==1.5.1",
+    "requests==2.32.4",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
