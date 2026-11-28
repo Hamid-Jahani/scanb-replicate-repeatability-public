@@ -4,17 +4,69 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $study = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$parent = Split-Path -Parent $study
-$clone = Join-Path $parent ('scanb-reproduction-' + [guid]::NewGuid().ToString('N'))
+$candidate = 'submission-candidate-v1'
 $env:PYTHONHASHSEED = '0'
+$env:PYTHONFAULTHANDLER = '1'
 $env:UV_CACHE_DIR = Join-Path $study '.uv-cache'
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $study '.uv-python'
 
+function Publish-Candidate {
+    $remote = git -C $study remote get-url origin
+    if ($LASTEXITCODE -ne 0 -or $remote -ne 'git@github.com:Hamid-Jahani/scanb-replicate-repeatability.git') {
+        throw 'The audited candidate requires the configured private study repository.'
+    }
+    $env:GIT_SSH_COMMAND = '"C:/Program Files/Git/usr/bin/ssh.exe" -F none -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=G:/.ssh/known_hosts -o HostKeyAlgorithms=ssh-ed25519 -i G:/.ssh/test'
+    $ref = "refs/tags/$candidate"
+    $hash = git -C $study rev-parse --verify $ref
+    if ($LASTEXITCODE -ne 0) { throw 'The local submission candidate tag is missing.' }
+    git -C $study push --atomic origin "${ref}:refs/heads/main" $ref
+    if ($LASTEXITCODE -ne 0) { throw 'The local candidate is audited. GitHub publication failed.' }
+    $published = git -C $study ls-remote --refs origin refs/heads/main $ref
+    if ($LASTEXITCODE -ne 0 -or "$hash`trefs/heads/main" -notin $published -or "$hash`t$ref" -notin $published) {
+        throw 'GitHub did not return the expected submission candidate commit on both refs.'
+    }
+}
+
+git -C $study show-ref --verify --quiet "refs/tags/$candidate"
+if ($LASTEXITCODE -eq 0) {
+    Publish-Candidate
+    return
+}
+
 git -C $study diff --quiet HEAD
 if ($LASTEXITCODE -ne 0) { throw 'Commit and verify the reviewed study version before reproduction.' }
-git clone --no-hardlinks -- $study $clone
-if ($LASTEXITCODE -ne 0) { throw 'Fresh study clone failed.' }
-New-Item -ItemType Junction -Path (Join-Path $clone 'datasets') -Target (Join-Path $study 'datasets') | Out-Null
+Push-Location -LiteralPath $study
+try {
+    uv run python -m scanb.audit $study --preflight
+    if ($LASTEXITCODE -ne 0) { throw 'Complete the internal review before reproducing the study.' }
+} finally {
+    Pop-Location
+}
+$source = git -C $study rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0 -or $source -notmatch '^[0-9a-f]{40}$') { throw 'Could not identify the reviewed study commit.' }
+$clone = Join-Path (Split-Path -Parent $study) "scanb-reproduction-$source"
+if (!(Test-Path -LiteralPath $clone)) {
+    git clone --no-hardlinks -- $study $clone
+    if ($LASTEXITCODE -ne 0) { throw 'Fresh study clone failed.' }
+} else {
+    $existingCommit = git -C $clone rev-parse --verify HEAD
+    if ($LASTEXITCODE -ne 0 -or $existingCommit -ne $source) { throw 'The reproduction folder has a different commit.' }
+    $existingOrigin = git -C $clone remote get-url origin
+    if ($LASTEXITCODE -ne 0 -or [System.IO.Path]::GetFullPath($existingOrigin) -ne $study) {
+        throw 'The reproduction folder belongs to a different repository.'
+    }
+    Write-Output "Resuming the reproduction in $clone"
+}
+$inputs = Join-Path $study 'datasets'
+$link = Join-Path $clone 'datasets'
+if (Test-Path -LiteralPath $link) {
+    $datasetLink = Get-Item -LiteralPath $link
+    if ($datasetLink.LinkType -ne 'Junction' -or $datasetLink.LinkTarget -ne $inputs) {
+        throw 'The reproduction data path does not link to the original GEO inputs.'
+    }
+} else {
+    New-Item -ItemType Junction -Path $link -Target $inputs | Out-Null
+}
 Push-Location -LiteralPath $clone
 try {
     uv sync --locked
@@ -35,6 +87,7 @@ git add -- reports/FINAL_AUDIT.md reports/HUMAN_TODO.md reports/STATUS.md
 if ($LASTEXITCODE -ne 0) { throw 'Could not stage the verified hand-off.' }
 git commit -m 'report: record clean-clone reproduction and submission audit'
 if ($LASTEXITCODE -ne 0) { throw 'Could not commit the verified hand-off.' }
-git tag submission-candidate-v1
+git tag $candidate
 if ($LASTEXITCODE -ne 0) { throw 'Could not tag the submission candidate.' }
+Publish-Candidate
 Write-Output "Verified clean clone: $clone"

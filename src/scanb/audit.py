@@ -1,11 +1,14 @@
 """Record provenance and confirm a completed clean-clone reproduction."""
 
+import argparse
+from collections import defaultdict
 import json
 import math
 from pathlib import Path
 import re
 import subprocess
-import sys
+
+from .paper import RESULT_KEYS
 
 
 CLAIMS = {
@@ -15,6 +18,23 @@ CLAIMS = {
     'C4': ('Explanations and matched comparison', 'ridge_paired_contrast_top_10_overlap', 'src/scanb/reliability.py', 'Figure 5'),
     'C5': ('Noise structure and held-out prediction', 'g3_coverage', 'src/scanb/noise.py', 'Figure 6 and extended noise tables'),
     'C6': ('Training-sample variability and discordance', 'refit_ratio', 'src/scanb/controls.py', 'Figure 6 and Table 3'),
+}
+
+NUMBER_GENERATORS = {
+    'config/analysis.yaml': 'tables',
+    'work/ingest.json': 'io_geo',
+    'pair_qc.csv': 'qc',
+    'development_performance.csv': 'models',
+    'accuracy.csv': 'reliability',
+    'reliability.csv': 'reliability',
+    'explanation_reliability.csv': 'reliability',
+    'model_contrasts.csv': 'compare',
+    'ridge_path.csv': 'compare',
+    'discordance.csv': 'controls',
+    'training_refits.csv': 'controls',
+    'noise_coverage.csv': 'noise',
+    'variance_ratio.csv': 'noise',
+    'external_confirmation.json': 'external',
 }
 
 
@@ -38,18 +58,43 @@ def verify_numbers(root, clone):
     return first
 
 
+def verify_review(root):
+    review = root / 'review'
+    reviewers = ('statistical', 'genomics', 'explainability', 'reproducibility')
+    first_round = [f'round1_{reviewer}.md' for reviewer in reviewers] + ['response_round1.md']
+    for filename in first_round:
+        path = review / filename
+        if not path.is_file() or not path.read_text(encoding='utf-8').strip():
+            raise ValueError(f'Missing first-round review record: {filename}')
+    for reviewer in reviewers:
+        path = review / f'round2_{reviewer}.md'
+        if not path.is_file() or not re.search(r'(?mi)^open major issues\s*[:=-]\s*0\s*$', path.read_text(encoding='utf-8')):
+            raise ValueError(f'Round-two review is not cleared: {reviewer}')
+
+
+def section_number_trace(root, numbers, sources):
+    sections_by_key = defaultdict(list)
+    for section in ('abstract', 'results'):
+        text = (root / 'manuscript' / 'sections' / f'{section}.tex').read_text(encoding='utf-8')
+        for key in set(RESULT_KEYS.findall(text)):
+            sections_by_key[key].append(section.title())
+    rows = []
+    for key, sections in sorted(sections_by_key.items()):
+        source = sources.get(key)
+        if key not in numbers or source not in NUMBER_GENERATORS:
+            raise ValueError(f'No complete numeric provenance for {key} in {", ".join(sections)}')
+        rows.append((key, numbers[key], ', '.join(sections), source, f'src/scanb/{NUMBER_GENERATORS[source]}.py'))
+    return rows
+
+
 def finalize_audit(root, clone):
+    verify_review(root)
     numbers = verify_numbers(root, clone)
     for checkout in (root, clone):
         for name in ('main.pdf', 'supplement.pdf'):
             path = checkout / 'manuscript' / name
             if not path.is_file() or path.stat().st_size == 0:
                 raise ValueError(f'Missing reproduced document {path}')
-    reviewers = ('statistical', 'genomics', 'explainability', 'reproducibility')
-    for reviewer in reviewers:
-        path = root / 'review' / f'round2_{reviewer}.md'
-        if not path.is_file() or not re.search(r'(?mi)^open major issues\s*[:=-]\s*0\s*$', path.read_text(encoding='utf-8')):
-            raise ValueError(f'Round-two review is not cleared: {reviewer}')
     protocol = _git(root, 'rev-parse', 'protocol-v1^{commit}')
     frozen = _git(root, 'rev-parse', 'models-frozen-v1^{commit}')
     scores = _git(root, 'log', '--diff-filter=A', '--format=%H', '-1', '--', 'results/scores.parquet')
@@ -70,10 +115,25 @@ def finalize_audit(root, clone):
         keys = (prefix + '_min', prefix + '_max')
         rendered = ', '.join(f'`{key}` = {numbers[key]:.8g}' for key in keys)
         heading.append(f'| {claim} | {quantity} | {rendered} | {sources[keys[0]]} | `{script}` | {location} |')
+    heading += ['', '## Numbers in the abstract and Results', '',
+                '| Registry key | Value | Manuscript section | Result source | Script |',
+                '|---|---:|---|---|---|']
+    for key, value, sections, source, script in section_number_trace(root, numbers, sources):
+        heading.append(f'| `{key}` | {value} | {sections} | `{source}` | `{script}` |')
     result = root / 'reports/FINAL_AUDIT.md'
     result.write_text('\n'.join(heading) + '\n', encoding='utf-8')
     return result
 
 
 if __name__ == '__main__':
-    print(finalize_audit(Path(sys.argv[1]), Path(sys.argv[2])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    parser.add_argument('clone', nargs='?', type=Path)
+    parser.add_argument('--preflight', action='store_true', help='check the review records before starting a rerun')
+    args = parser.parse_args()
+    if args.preflight:
+        verify_review(args.root)
+    elif args.clone is None:
+        parser.error('the reproduced clone is required for the final audit')
+    else:
+        print(finalize_audit(args.root, args.clone))
