@@ -220,6 +220,8 @@ def run_tables(root, config):
     read = lambda name: _read(root, name)
     metadata = json.loads((root / 'work/ingest.json').read_text(encoding='utf-8'))
     pairs = read('pair_qc')
+    upper_coverage = max(config['noise']['predictive_bounds'])
+    registry.add('g3_coverage_nominal', 100 * upper_coverage, 'config/analysis.yaml', format='count')
     sizes = {
         'development_n': metadata['development_input_shape'][1],
         'validation_n': metadata['validation_input_shape'][1],
@@ -263,7 +265,7 @@ def run_tables(root, config):
                          'explanation_reliability.csv', {'top_10_overlap': 'decimal', 'cosine': 'decimal'})
     for name, frame, measure, form, source in [('vr', read('variance_ratio'), 'estimate', 'decimal', 'variance_ratio.csv'),
                                                 ('refit_ratio', read('training_refits').query("model == 'ridge' and estimand == 'training_to_technical_variance'"), 'estimate', 'decimal', 'training_refits.csv'),
-                                                ('g3_coverage', read('noise_coverage').query("generator == 'G3' and donor_type == 'all' and model == 'ridge' and estimand == 'abs_score_difference' and nominal == 0.95 and margin == 'overall'"), 'estimate', 'percent', 'noise_coverage.csv')]:
+                                                ('g3_coverage', read('noise_coverage').query("generator == 'G3' and donor_type == 'all' and model == 'ridge' and estimand == 'abs_score_difference' and nominal == @upper_coverage and margin == 'overall'"), 'estimate', 'percent', 'noise_coverage.csv')]:
         values = frame[measure].dropna()
         if not len(values):
             raise ValueError(f'No records available to summarize {name}')

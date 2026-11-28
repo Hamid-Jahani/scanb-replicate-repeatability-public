@@ -41,17 +41,17 @@ def _study_design(figure, context):
     a, b = figure.subplots(1, 2, gridspec_kw={'width_ratios': [1.15, 1]})
     a.set_axis_off()
     _letter(a, 'A')
-    stages = [('GSE81538', f"{context['n_development']:,} development tumors"),
-              ('Frozen model bundles', 'Five pathology endpoints'),
-              ('GSE96058', f"{context['n_primaries']:,} primary profiles\n{len(context['pairs'])} replicate profiles"),
-              ('Reciprocal identity QC', f"{len(context['passed'])} passing tumor pairs")]
-    y = np.linspace(.92, .08, len(stages))
-    for i, ((header, detail), location) in enumerate(zip(stages, y, strict=True)):
-        a.text(.52, location, f'{header}\n{detail}', ha='center', va='center', transform=a.transAxes,
+    stages = [(.25, .88, f"GSE81538\n{context['n_development']:,} development tumors"),
+              (.75, .88, f"GSE96058\n{context['n_primaries']:,} primary profiles\n{len(context['pairs'])} replicate profiles"),
+              (.25, .50, 'Frozen models\nFive pathology endpoints'),
+              (.75, .50, f"Reciprocal identity QC\n{len(context['passed'])} passing tumor pairs"),
+              (.50, .13, 'Frozen validation scoring')]
+    for x, y, label in stages:
+        a.text(x, y, label, ha='center', va='center', transform=a.transAxes,
                bbox={'boxstyle': 'square,pad=.42', 'facecolor': 'white', 'edgecolor': '#444444', 'linewidth': .6})
-        if i + 1 < len(stages):
-            a.annotate('', (.52, y[i + 1] + .085), (.52, location - .085), xycoords='axes fraction',
-                       arrowprops={'arrowstyle': '->', 'linewidth': .7})
+    for start, stop in [((.25, .81), (.25, .57)), ((.75, .78), (.75, .57)),
+                        ((.25, .43), (.40, .18)), ((.75, .43), (.60, .18))]:
+        a.annotate('', stop, start, xycoords='axes fraction', arrowprops={'arrowstyle': '->', 'linewidth': .7})
     _letter(b, 'B')
     pairs = context['pairs']
     group = pairs['type'].where(~pairs['mixed'], 'mixed')
@@ -215,7 +215,7 @@ def _explanations(figure, context):
         else:
             labels.append(task)
     for axis, label, names in [(a, 'Median top-ten overlap', context['tasks']), (b, 'Median kTSP rule agreement', context['tasks']),
-                               (c, 'Largest absolute gene share', labels)]:
+                               (c, 'Signed share of largest-\nmagnitude gene', labels)]:
         axis.set_yticks(range(len(names)), names)
         axis.invert_yaxis()
         axis.set_xlabel(label)

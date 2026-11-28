@@ -1,6 +1,6 @@
 # Figure alt text
 
-1. Flow diagram from development through model freeze and evaluation. Stacked horizontal bars divide deposited pairs by repeat type, instrument agreement, and inferred run order.
+1. Flow diagram with parallel paths for model development and validation identity checks, meeting at frozen model scoring. Stacked horizontal bars divide deposited pairs by repeat type, instrument agreement, and inferred run order.
 2. Scatterplots show each ridge pair's signed score difference against its mean score. Crosses mark decision changes and horizontal lines mark agreement limits. A final panel shows repeatability coefficients with intervals.
 3. Histograms show the occupied score ranges relative to the threshold and shaded gray zone. Lower panels compare expected reclassification by model and paired flip rates across tasks.
 4. Scatterplots compare AUC and score variability along the ridge path and across model families. The last panel compares within-tumor variability for rank and log inputs.
