@@ -18,6 +18,7 @@ from sklearn.metrics import balanced_accuracy_score, log_loss, roc_auc_score, ro
 from sklearn.model_selection import RepeatedStratifiedKFold
 from threadpoolctl import threadpool_limits
 
+from .elastic import initialized_saga
 from .features import Basis, fit_features
 from .io_geo import load_development_metadata
 from .ktsp import fit_rules, rule_votes
@@ -74,6 +75,11 @@ def youden_threshold(labels, scores, target=0):
 def _logistic(family, parameters, values, labels, config, seed, initial=None):
     if family == 'elastic_net':
         settings = config['models'][family]
+        if initial is None:
+            accelerated = initialized_saga(values, labels, parameters['C'], settings['l1_ratio'], seed, settings['max_iter'])
+            if accelerated is not None:
+                weights, intercept, _ = accelerated
+                return Estimator(family, weights=weights, intercept=intercept)
         specifications = dict(penalty='elasticnet', solver='saga', l1_ratio=settings['l1_ratio'])
         attempts = [(settings['max_iter'], 1e-4), (settings['fallback_max_iter'], 1e-4),
                     (settings['fallback_max_iter'], settings['fallback_tol'])]
@@ -97,13 +103,23 @@ def _logistic(family, parameters, values, labels, config, seed, initial=None):
 
 
 def fit_saga_path(grid, values, labels, config, seed):
-    """Warm-start the same elastic-net objectives and check excluded coefficients."""
-    ratio = config['models']['elastic_net']['l1_ratio']
+    """Warm-start the SAGA path and verify optimality over the complete panel."""
+    settings = config['models']['elastic_net']
+    ratio = settings['l1_ratio']
     weights = np.zeros(values.shape[1])
     intercept = float(logit(labels.mean()))
     gradient = values.T @ (labels.mean() - labels)
+    previous_dual = None
     fitted = []
     for parameters in grid:
+        accelerated = initialized_saga(values, labels, parameters['C'], ratio, seed, settings['max_iter'],
+                                       previous_dual=previous_dual)
+        if accelerated is not None:
+            weights, intercept, previous_dual = accelerated
+            gradient = values.T @ (expit(values @ weights + intercept) - labels)
+            fitted.append(Estimator('elastic_net', weights=weights, intercept=intercept))
+            continue
+        previous_dual = None
         penalty = ratio / parameters['C']
         active = (weights != 0) | (np.abs(gradient) > penalty)
         if active.any():
@@ -373,7 +389,7 @@ def run_develop(root, config, *, families=None, workers=10, rebuild=False):
         'metadata': file_hash(metadata_path),
         'config': sha256(json.dumps(config, sort_keys=True).encode()).hexdigest(),
         'implementation': {name: file_hash(module_dir / f'{name}.py')
-                           for name in ('models', 'features', 'ktsp', 'labels', 'io_geo')},
+                           for name in ('models', 'elastic', 'features', 'ktsp', 'labels', 'io_geo')},
     }
     signature = sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
     cache = work / 'development' / signature

@@ -1,5 +1,5 @@
 param(
-    [ValidateRange(1, 4)] [int] $Workers = 4
+    [ValidateRange(1, 8)] [int] $Workers = 4
 )
 
 $ErrorActionPreference = 'Stop'
@@ -127,3 +127,9 @@ Save-Phase 'report: generate figures tables and traceable manuscript numbers' @(
     'results/figures', 'results/numbers.json', 'results/number_sources.json', 'manuscript/generated'
 )
 Write-Output 'P9 outputs are ready for the required visual inspection.'
+
+# Compile an inspection copy as soon as the study numbers are available. The
+# figure, PDF, and reviewer checks remain separate acceptance steps.
+Invoke-Stage paper
+Set-Phase P11 'Study PDFs compiled for inspection. Figure and internal reviews remain pending.'
+Save-Phase 'report: compile inspection copies from the study results' @('manuscript/main.pdf', 'manuscript/supplement.pdf')
