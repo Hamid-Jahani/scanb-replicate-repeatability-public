@@ -1,5 +1,5 @@
 param(
-    [ValidateRange(1, 4)] [int] $Workers = 4
+    [ValidateRange(1, 6)] [int] $Workers = 4
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,6 +9,22 @@ $env:PYTHONHASHSEED = '0'
 $env:PYTHONFAULTHANDLER = '1'
 $env:UV_CACHE_DIR = Join-Path $study '.uv-cache'
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $study '.uv-python'
+
+function Invoke-ClonePipeline {
+    param([int] $WorkerCount)
+
+    New-Item -ItemType Directory -Path 'work' -Force | Out-Null
+    $requested = $WorkerCount
+    while ($requested -ge 1) {
+        $log = "work/reproduction-workers$requested.log"
+        uv run python -u -m scanb.cli all --workers $requested 2>&1 | Tee-Object -FilePath $log
+        if ($LASTEXITCODE -eq 0) { return }
+        $canRetry = Select-String -LiteralPath $log -Pattern 'ArrayMemoryError|MemoryError|Unable to allocate|paging file is too small|TerminatedWorkerError' -Quiet
+        if (!$canRetry -or $requested -eq 1) { throw "Clean-clone pipeline failed. See $log." }
+        $requested = if ($requested -gt 4) { 4 } else { [Math]::Max(1, [Math]::Floor($requested / 2)) }
+        Write-Warning "Resuming the same clone with $requested workers after a worker or allocation failure."
+    }
+}
 
 function Publish-Candidate {
     $remote = git -C $study remote get-url origin
@@ -73,8 +89,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Fresh environment setup failed.' }
     uv run python -m scanb.audit $clone --preflight
     if ($LASTEXITCODE -ne 0) { throw 'The reviewed commit must contain the internal review records.' }
-    uv run python -u -m scanb.cli all --workers $Workers
-    if ($LASTEXITCODE -ne 0) { throw 'Fresh pipeline run failed.' }
+    Invoke-ClonePipeline -WorkerCount $Workers
     uv run python -m scanb.audit $study $clone
     if ($LASTEXITCODE -ne 0) { throw 'Final audit prerequisites are incomplete.' }
 } finally {
