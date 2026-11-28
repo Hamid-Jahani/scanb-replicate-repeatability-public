@@ -5,7 +5,7 @@
 | P0 Bootstrap | Complete |
 | P1 Ingest | Complete |
 | P2 Protocol lock | Complete at `protocol-v1` |
-| P3 QC, development and freeze | Identity QC complete. Restarting the full nested fit with certified SAGA initialization. |
+| P3 QC, development and freeze | Identity QC complete. Nested fitting resumed from saved folds with four workers after an eight-worker run aborted. |
 | P4 Score and attribute | Code tested on fixtures. Waiting for model freeze. |
 | P5 Reliability | Code tested on fixtures. Waiting for frozen scores. |
 | P6 Comparisons and sources | Code tested on fixtures. Waiting for reliability results. |
@@ -21,7 +21,7 @@
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
-Development-side benchmarks on 2026-11-28 supported restarting the full nested fit with initialized SAGA and explicit optimality checks. The partial checkpoints from the earlier implementation are retained separately. Follow `work/study-runner.stdout.log`, `work/study-runner.stderr.log`, and `work/develop-workers*.log`. The runner performs the independently checkpointed cold refit, compares the manifest, tags the freeze, and generates study figures and inspection PDFs after validation scoring. Figure inspection, internal review, and clean-clone verification require the study outputs. The downstream fixture reached both PDF builds and reproduced model hashes in an independent fit. The unit suite passed 59 tests.
+Development-side benchmarks on 2026-11-28 supported restarting the full nested fit with initialized SAGA and explicit optimality checks. The partial checkpoints from the earlier implementation are retained separately. Follow `work/study-runner.stdout.log`, `work/study-runner.stderr.log`, and `work/develop-workers*.log`. The runner performs the independently checkpointed cold refit, compares the manifest, tags the freeze, and generates study figures and inspection PDFs after validation scoring. Figure inspection, internal review, and clean-clone verification require the study outputs. The downstream fixture reproduced model hashes in an independent fit, then verified the parallel noise stage and rebuilt both PDFs with paired bootstrap intervals for variance ratios. The unit suite passed 62 tests.
 
 GitHub backup is private and uses SSH. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
 

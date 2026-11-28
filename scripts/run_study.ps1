@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 $study = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $study
 $env:PYTHONHASHSEED = '0'
+$env:PYTHONFAULTHANDLER = '1'
 $env:UV_CACHE_DIR = Join-Path $study '.uv-cache'
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $study '.uv-python'
 $env:MPLCONFIGDIR = Join-Path $study 'work/matplotlib'
@@ -30,10 +31,10 @@ function Invoke-Development {
         & uv run python -u -m scanb.cli $Name --workers $requested @Options 2>&1 | Tee-Object -FilePath $log
         $code = $LASTEXITCODE
         if ($code -eq 0) { return }
-        $isAllocationFailure = Select-String -LiteralPath $log -Pattern 'ArrayMemoryError|MemoryError|Unable to allocate|paging file is too small' -Quiet
-        if (!$isAllocationFailure -or $requested -eq 1) { throw "$Name failed. See $log." }
+        $canRetryWithFewerWorkers = Select-String -LiteralPath $log -Pattern 'ArrayMemoryError|MemoryError|Unable to allocate|paging file is too small|TerminatedWorkerError' -Quiet
+        if (!$canRetryWithFewerWorkers -or $requested -eq 1) { throw "$Name failed. See $log." }
         $requested = [Math]::Max(1, [Math]::Floor($requested / 2))
-        Write-Warning "Resuming $Name with $requested workers after an allocation failure."
+        Write-Warning "Resuming $Name with $requested workers after a worker or allocation failure."
     }
 }
 

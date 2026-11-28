@@ -26,7 +26,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', choices=STAGES)
     parser.add_argument('--rebuild', action='store_true', help='refit development bundles from scratch')
-    parser.add_argument('--workers', type=int, default=4, choices=range(1, 11), help='concurrent development fits')
+    parser.add_argument('--workers', type=int, default=4, choices=range(1, 11), help='concurrent development fits or noise batches')
     parser.add_argument('--verify-refit', action='store_true', help='verify freeze with a separate cold refit')
     parser.add_argument('--verify-literature', action='store_true', help='verify source metadata before the manuscript build')
     args = parser.parse_args(argv)
@@ -87,7 +87,7 @@ def main(argv=None):
     if args.stage == 'noise':
         from .noise import run_noise
 
-        print(f'Wrote {run_noise(root, config)} held-out noise records')
+        print(f'Wrote {run_noise(root, config, workers=min(args.workers, 4))} held-out noise records')
         return
     if args.stage == 'tables':
         from .tables import run_tables

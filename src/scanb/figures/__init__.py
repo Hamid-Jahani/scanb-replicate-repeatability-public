@@ -247,13 +247,15 @@ def _noise_and_refit(figure, context):
     for i, task in enumerate(context['tasks']):
         for j, model in enumerate(('ridge', 'gbt')):
             row = vr.loc[(task, model)]
-            _point(b, row.estimate, i + (j - .5) / 4, row.null_lower, row.null_upper,
+            y = i + (j - .5) / 4
+            b.hlines(y + .07, row.null_lower, row.null_upper, color='.52', linewidth=.65, linestyles='dashed')
+            _point(b, row.estimate, y, row.lower, row.upper,
                    color=COLORS[model], marker=SHAPES[j], horizontal=True)
             tech = training.loc[(task, model, 'technical_sd')]
             refit = training.loc[(task, model, 'median_training_sd')]
             _point(d, tech.estimate, refit.estimate, refit.lower, refit.upper, color=COLORS[model], marker=SHAPES[j])
             d.hlines(refit.estimate, tech.lower, tech.upper, color=COLORS[model], linewidth=.6)
-    b.set(yticks=range(len(context['tasks'])), yticklabels=context['tasks'], xlabel='Variance ratio and central G2 null limits')
+    b.set(yticks=range(len(context['tasks'])), yticklabels=context['tasks'], xlabel='Variance ratio')
     b.invert_yaxis()
     dose = _rows(context['tables'], 'dose_response').query("estimand == 'err'")
     for i, task in enumerate(context['tasks']):
