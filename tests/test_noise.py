@@ -90,3 +90,66 @@ def test_projection_parallel_produces_identical_results_and_reuses_checkpoints(t
     assert len(checkpoints) == 2
     _projection(*args, tmp_path / 'parallel', tmp_path, workers=2)
     assert checkpoints == {path: path.stat().st_mtime_ns for path in checkpoints}
+
+
+def test_predictive_coverage_and_pinball_resample_held_out_pairs_at_locked_counts(monkeypatch):
+    from scanb import noise
+
+    rows = []
+    for metric in ('abs_score_difference', 'top_10_overlap'):
+        for generator in ('G1', 'G2', 'G3'):
+            for pair in (range(4) if generator != 'G2' else reversed(range(4))):
+                rows.append(dict(pair=f'F{pair}', task='ER', model='ridge', generator=generator,
+                                 donor_type='all', estimand=metric, nominal=.95, abs_margin=pair,
+                                 covered=pair == 0, pinball=pair + 1 if generator == 'G3' else 0.,
+                                 predicted_flip=0., observed_flip=0))
+    data = pd.DataFrame(rows)
+    config = {'master_seed': 21, 'estimands': {'confidence': .95, 'margin_strata': 3,
+                                              'score_bootstrap': 11, 'gene_bootstrap': 7, 'err_bootstrap': 5}}
+
+    def draws(n, repeats, seed):
+        selected = n - 1 if repeats == 7 else 0
+        return np.full((repeats, n), selected, dtype=np.int32)
+
+    monkeypatch.setattr(noise, 'draws', draws)
+
+    coverage, losses, _ = noise._summarize_loo(data, data, config)
+
+    overall = [row for row in coverage if row['margin'] == 'overall']
+    assert len(overall) == 6
+    for row in overall:
+        expected = 1. if row['estimand'] == 'abs_score_difference' else 0.
+        assert (row['estimate'], row['lower'], row['upper']) == (.25, expected, expected)
+    assert len(losses) == 4
+    for row in losses:
+        expected = 1. if row['estimand'] == 'abs_score_difference' else 4.
+        assert (row['estimate'], row['lower'], row['upper']) == (2.5, expected, expected)
+
+
+def test_projection_fails_when_the_zero_dose_simulator_changes_a_profile(monkeypatch):
+    from types import SimpleNamespace
+
+    from scanb import noise
+    from scanb.features import Basis
+
+    genes = ('A', 'B')
+    basis = Basis(genes, genes, genes, genes, np.array([0, 1]),
+                  {'R-rank': np.zeros(2)}, {'R-rank': np.ones(2)})
+    ridge = SimpleNamespace(family='ridge', basis=basis, threshold=0.,
+                            estimator=SimpleNamespace(weights=np.array([1., -1.]), intercept=0.))
+    config = {'features': {'floor': -3.3}, 'scoring': {'clip_probability': 1e-6},
+              'models': {'ktsp': {'candidate_genes': 2}}, 'estimands': {'top_k': 1}}
+    simulator = noise.FrozenSimulator({'ridge': ridge}, config)
+    profiles = np.array([[2., 0.], [4., 1.]])
+    donors = np.array([[-3., 3.], [2., 1.], [3., 2.]])
+
+    def broken_transplant(raw, differences, floor, *, dose):
+        assert dose == 0
+        assert raw.shape == profiles.shape
+        assert np.shape(differences) in (donors.shape[1:], (1, donors.shape[1]))
+        return raw + differences
+
+    monkeypatch.setattr(noise, 'transplant', broken_transplant)
+
+    with pytest.raises(ValueError, match='Dose zero did not reproduce identity'):
+        noise._projection_block(simulator, profiles, donors, 0, (0,))

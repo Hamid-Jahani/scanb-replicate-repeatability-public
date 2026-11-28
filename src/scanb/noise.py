@@ -16,7 +16,7 @@ from .bootstrap import bootstrap_err, counts, draws, percentiles
 from .freeze import verified_frozen_manifest
 from .ktsp import rule_votes
 from .models import file_hash, load_booster, stable_seed
-from .reliability import _ratio, exact_binomial, reclassification_probability, top_overlap
+from .reliability import _ratio, reclassification_probability, top_overlap
 from .scoring import _file_bytes, _write_atomic_csv
 
 
@@ -191,25 +191,33 @@ def _loo_rows(simulator, earlier, later, pairs, config):
 def _summarize_loo(detail, predictive, config):
     key = ['task', 'model', 'generator', 'donor_type', 'estimand', 'nominal']
     coverage_rows = []
-    ci = config['estimands']['confidence']
-    bins = config['estimands']['margin_strata']
+    settings = config['estimands']
+    master = config['master_seed']
+    ci = settings['confidence']
+    bins = settings['margin_strata']
+    repeats = {'abs_score_difference': settings['score_bootstrap'], 'top_10_overlap': settings['gene_bootstrap']}
     for group, data in predictive.groupby(key, sort=False):
+        # The same seed and pair order align resamples across generator predictions.
+        data = data.sort_values('pair')
+        info = dict(zip(key, group, strict=True))
         cuts = np.quantile(data['abs_margin'], np.arange(1, bins) / bins)
         strata = np.searchsorted(cuts, data['abs_margin'], side='left')
         for category in ('overall', *range(bins)):
             subset = data if category == 'overall' else data.loc[strata == category]
-            count, n = subset['covered'].sum(), len(subset)
+            n = len(subset)
             if not n:
                 continue
-            lower, upper = exact_binomial(count, n, ci)
-            coverage_rows.append(dict(zip(key, group, strict=True), margin='overall' if category == 'overall' else category + 1,
-                                      n=n, estimate=count / n, lower=lower, upper=upper))
+            covered = subset['covered'].to_numpy(dtype=bool)
+            sample = draws(n, repeats[info['estimand']], stable_seed(master, 'noise-coverage', n))
+            lower, upper = percentiles(covered[sample].mean(axis=1), ci)
+            coverage_rows.append(dict(**info, margin='overall' if category == 'overall' else category + 1,
+                                      n=n, estimate=covered.mean(), lower=lower, upper=upper))
 
     loss_rows = []
     pooled = detail.loc[detail['donor_type'].eq('all')]
     comparisons = pooled.pivot(index=['task', 'model', 'estimand', 'pair'], columns='generator', values='pinball')
     for (task, model, metric), group in comparisons.groupby(level=[0, 1, 2], sort=False):
-        sample = draws(len(group), config['estimands']['gene_bootstrap'], stable_seed(config['master_seed'], 'noise-loss', len(group)))
+        sample = draws(len(group), repeats[metric], stable_seed(master, 'noise-loss', len(group)))
         for comparator in ('G1', 'G2'):
             difference = (group['G3'] - group[comparator]).to_numpy()
             lower, upper = percentiles(difference[sample].mean(axis=1), ci)
@@ -219,7 +227,7 @@ def _summarize_loo(detail, predictive, config):
     flip_stat = detail.loc[detail['estimand'].eq('abs_score_difference')]
     flip_rows = []
     for (task, model, generator, donor_type), group in flip_stat.groupby(['task', 'model', 'generator', 'donor_type']):
-        bootstrap = draws(len(group), config['estimands']['err_bootstrap'], stable_seed(config['master_seed'], 'loo-flips', len(group)))
+        bootstrap = draws(len(group), settings['err_bootstrap'], stable_seed(master, 'loo-flips', len(group)))
         probabilities = group['predicted_flip'].to_numpy()
         lower, upper = percentiles(probabilities[bootstrap].sum(axis=1), ci)
         flip_rows.append(dict(task=task, model=model, generator=generator, donor_type=donor_type, n=len(group),
@@ -321,7 +329,20 @@ def _projection_block(simulator, reference, differences, indices, doses):
         keys = list(simulator.bundles) if dose == 1 else simulator.ridge
         flips = np.zeros((len(keys), len(reference), donor_count), dtype=np.float32)
         overlap = np.full((len(simulator.ridge), len(reference), donor_count), 1, dtype=np.float32)
-        if dose > 0:
+        if dose == 0:
+            # One unchanged profile per recipient is enough to verify all zero-dose donors.
+            unchanged = transplant(reference, signed[0], simulator.floor, dose=dose)
+            if not np.array_equal(unchanged, reference):
+                raise ValueError('Dose zero did not reproduce identity for the raw profiles')
+            prepared = simulator.prepare(unchanged)
+            for key in keys:
+                scores, attribution = simulator.score(key, prepared, explain=True)
+                decision, top = brief[key]
+                same_decisions = np.array_equal(scores >= simulator.bundles[key].threshold, decision)
+                same_top = np.array_equal(_take_top(attribution, k), top)
+                if not (same_decisions and same_top):
+                    raise ValueError(f'Dose zero did not reproduce identity for {key}')
+        elif dose > 0:
             for row, sample in enumerate(reference):
                 input_data = simulator.prepare(transplant(sample, signed, simulator.floor, dose=dose))
                 for i, key in enumerate(keys):

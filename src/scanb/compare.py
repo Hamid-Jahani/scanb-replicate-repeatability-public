@@ -145,8 +145,9 @@ def run_compare(root, config):
                                                                       settings['score_bootstrap'], auc_seed, ci)
                     all_estimates['development_auc'] = _auc_interval(dev[task].to_numpy(), oof[candidate],
                                                                        settings['score_bootstrap'], auc_seed, ci)
+                    denominators = {'validation_auc': len(y), 'development_auc': len(dev), 'err': len(primaries)}
                     for metric, (estimate, lower, upper) in all_estimates.items():
-                        n = len(y) if metric == 'validation_auc' else len(dev) if metric == 'development_auc' else len(pairs)
+                        n = denominators.get(metric, len(pairs))
                         path_rows.append(dict(**settings_key, c=bundle.parameters['C'], estimand=metric, n=n,
                                               estimate=estimate, lower=lower, upper=upper))
     _write_atomic_csv(pd.DataFrame(path_rows), tables / 'ridge_path.csv')
