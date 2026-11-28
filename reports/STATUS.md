@@ -5,7 +5,7 @@
 | P0 Bootstrap | Complete |
 | P1 Ingest | Complete |
 | P2 Protocol lock | Complete at `protocol-v1` |
-| P3 QC, development and freeze | Pending |
+| P3 QC, development and freeze | Identity QC complete. Nested development running. Freeze pending. |
 | P4 Score and attribute | Pending |
 | P5 Reliability | Pending |
 | P6 Comparisons and sources | Pending |
@@ -19,4 +19,10 @@
 
 ## Next action
 
-Start P3 with development-only feature selection and the reciprocal Spearman identity check. P1 generated the shared-gene float32 Parquets and pair table. The P2 acceptance run passed 24 tests, including the stage guards. Validation expression has so far been read for format only. The external deposit passed metadata-only scouting. [Mendeley Data version 4](https://data.mendeley.com/datasets/yzxtxn4nmd/4)
+The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
+
+Nested development is running. Follow `work/develop.log`. Completed task, model, and representation jobs have resume receipts in `work/development/`. After it finishes, verify cold-refit hashes, run `freeze`, and commit and tag the frozen manifest before any validation scoring. The stage guards, synthetic model refits, and synthetic attribution checks passed in the 33-test run.
+
+GitHub backup is private and uses SSH. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
+
+The external deposit passed metadata-only scouting. [Mendeley Data version 4](https://data.mendeley.com/datasets/yzxtxn4nmd/4)

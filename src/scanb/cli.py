@@ -25,6 +25,7 @@ def require_tag(root, name):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', choices=STAGES)
+    parser.add_argument('--rebuild', action='store_true', help='refit development bundles from scratch')
     args = parser.parse_args(argv)
     root = Path.cwd()
     if args.stage != 'ingest':
@@ -37,6 +38,28 @@ def main(argv=None):
 
         print(json.dumps(ingest(root, config), indent=2))
         return
+    if args.stage == 'qc':
+        from .qc import run_qc
+
+        pairs = run_qc(root, config)
+        print(f'Identity QC passed for {pairs["passes_qc"].sum()} of {len(pairs)} pairs')
+        return
+    if args.stage == 'develop':
+        from .models import run_develop
+
+        manifest = run_develop(root, config, rebuild=args.rebuild)
+        print(f'Developed {len(manifest["bundles"])} model bundles')
+        return
+    if args.stage == 'freeze':
+        from .freeze import freeze
+
+        manifest = freeze(root)
+        print(f'Frozen manifest contains {len(manifest["bundles"])} model bundles')
+        return
+    if args.stage == 'score':
+        from .freeze import verified_frozen_manifest
+
+        verified_frozen_manifest(root)
     raise SystemExit(f'Stage {args.stage} has not been implemented')
 
 
