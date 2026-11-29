@@ -13,8 +13,8 @@
 | P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
 | P9 Figures, tables and numbers | Complete. The six figures were inspected and regenerated from study results. The registry contains 61,080 values. |
 | P10 Literature | Complete. Cross-checked 55 verified records against BibTeX and audited all 25 distinct cited keys before final drafting. |
-| P11 Manuscript | Study PDFs compiled for inspection. Final interpretation, captions, and compilation are in progress. |
-| P12 Internal review | Pending |
+| P11 Manuscript | Complete. The results-based manuscript and supplement compiled cleanly with both reporting checklists. |
+| P12 Internal review | Pending independent PDF reviews. |
 | P13 Reproducibility and hand-off | Pending |
 
 ## Next action

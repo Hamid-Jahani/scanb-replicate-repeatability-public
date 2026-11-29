@@ -7,6 +7,7 @@
 \graphicspath{{../results/figures/}}
 \input{generated/numbers.tex}
 \newcommand{\todoHuman}[1]{\textcolor{red}{[Human decision: #1]}}
+\newcommand{\figureAlt}[1]{\par\smallskip{\footnotesize\raggedright\textbf{Alt text:} #1\par}}
 \title{Technical repeatability of RNA-seq classifier decisions, scores, and gene-level explanations in SCAN-B breast tumors}
 \author{\todoHuman{Author names, order, affiliations, and corresponding-author details}}
 \date{Draft --- not submission-ready}
@@ -22,10 +23,10 @@
 
 \section*{Key Points}
 \begin{itemize}
-\item Replicated RNA measurements quantify continuous score differences alongside binary decision flips.
-\item Expected reclassification relates technical variation to the distribution of validation score margins.
-\item Score-matched different tumors estimate explanation agreement associated with shared model structure and similar scores.
-\item Held-out pairs test how well synthetic and empirical perturbations reproduce observed technical variation.
+\item Decision flips were uncommon in technical repeats. Expected reclassification varied with score margins and the frozen cutoff.
+\item Repeat attribution overlap exceeded the score-matched different-tumor baseline. Negative controls also showed high overlap.
+\item Empirical perturbations reproduced pooled score-change coverage. Some models had lower coverage when repeat contexts differed.
+\item Training-refit variability exceeded technical-repeat variability for ridge and gradient-boosted trees.
 \end{itemize}
 \section*{Availability and declarations}\label{sec:availability}
 The expression and metadata were deposited in GEO under \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE81538}{GSE81538} and \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96058}{GSE96058}. The locked protocol, pipeline, dependency manifest, and generated tables are available from the study repository. \todoHuman{Public archive, persistent identifier, and code release and license}
@@ -40,9 +41,10 @@ The expression and metadata were deposited in GEO under \href{https://www.ncbi.n
 
 \noindent\textbf{Registration and involvement} \todoHuman{Registration and patient or public involvement statements}
 
-\noindent\textbf{AI use} \todoHuman{AI-use disclosure and author verification}
-
 \noindent\textbf{Submission details} \todoHuman{Journal, category, and permission to submit}
+
+\section*{Acknowledgements}
+\noindent\textbf{AI use} \todoHuman{AI-use disclosure and author verification}
 
 \begin{table}[p]\centering
 \caption{Development and validation cohorts, followed by characteristics of validation primaries with and without a technical replicate. Continuous characteristics are medians. Pathology percentages use all tumors in each group, with missing labels retained in their denominators.}
