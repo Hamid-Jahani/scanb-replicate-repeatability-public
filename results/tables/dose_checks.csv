@@ -1,0 +1,11 @@
+task,model,estimand,monotone
+ER,ridge,err,True
+ER,ridge,top_10_overlap,True
+HER2,ridge,err,True
+HER2,ridge,top_10_overlap,True
+Ki67,ridge,err,True
+Ki67,ridge,top_10_overlap,True
+NHG,ridge,err,True
+NHG,ridge,top_10_overlap,True
+PgR,ridge,err,True
+PgR,ridge,top_10_overlap,True

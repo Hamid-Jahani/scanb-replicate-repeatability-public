@@ -9,7 +9,7 @@
 | P4 Score and attribute | Complete. Model hashes, determinism, and attribution checks passed. |
 | P5 Reliability | Complete. Primary, secondary, and sensitivity outputs generated. |
 | P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
-| P7 Noise structure | Code tested on fixtures. Waiting for P6 results. |
+| P7 Noise structure | Complete. Noise generators, validation, dose response, and difference bank generated. |
 | P8 External confirmation | Metadata compatibility check is prepared. Decision follows P7. |
 | P9 Figures, tables and numbers | Completed a synthetic fixture render. Waiting for study results. |
 | P10 Literature | Prepared 55 verified records and checked all 25 draft citation keys. Final audit follows figure generation. |
