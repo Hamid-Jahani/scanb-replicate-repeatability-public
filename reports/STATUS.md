@@ -8,7 +8,7 @@
 | P3 QC, development and freeze | Complete. Frozen hashes reproduced in a cold refit. |
 | P4 Score and attribute | Complete. Model hashes, determinism, and attribution checks passed. |
 | P5 Reliability | Complete. Primary, secondary, and sensitivity outputs generated. |
-| P6 Comparisons and sources | Code tested on fixtures. Waiting for reliability results. |
+| P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
 | P7 Noise structure | Code tested on fixtures. Waiting for P6 results. |
 | P8 External confirmation | Metadata compatibility check is prepared. Decision follows P7. |
 | P9 Figures, tables and numbers | Completed a synthetic fixture render. Waiting for study results. |

@@ -1,0 +1,59 @@
+task,reader_a,reader_b,n,estimand,estimate,lower,upper
+ER,er ihc routinestain clinical reading,er ihc routinestain reading 2,405,kappa,0.9931979644278732,0.9777631362213803,1
+ER,er ihc routinestain clinical reading,er ihc routinestain reading 3,405,kappa,1,1,1
+ER,er ihc routinestain clinical reading,er ihc restain reading 1,405,kappa,0.9581395348837209,0.9229129392059081,0.986631457336194
+ER,er ihc routinestain clinical reading,er ihc restain reading 2,405,kappa,0.9652438082488028,0.9327488293314735,0.9929420335894485
+ER,er ihc routinestain clinical reading,er ihc restain reading 3,405,kappa,0.9581395348837209,0.9229129392059081,0.986631457336194
+ER,er ihc routinestain reading 2,er ihc routinestain reading 3,405,kappa,0.9931979644278732,0.9777631362213803,1
+ER,er ihc routinestain reading 2,er ihc restain reading 1,405,kappa,0.9513513513513514,0.9135169762972453,0.9853616221491306
+ER,er ihc routinestain reading 2,er ihc restain reading 2,405,kappa,0.9584515952535649,0.9230210979213105,0.9867217468279728
+ER,er ihc routinestain reading 2,er ihc restain reading 3,405,kappa,0.9513513513513514,0.9135169762972453,0.9853616221491306
+ER,er ihc routinestain reading 3,er ihc restain reading 1,405,kappa,0.9581395348837209,0.9229129392059081,0.986631457336194
+ER,er ihc routinestain reading 3,er ihc restain reading 2,405,kappa,0.9652438082488028,0.9327488293314735,0.9929420335894485
+ER,er ihc routinestain reading 3,er ihc restain reading 3,405,kappa,0.9581395348837209,0.9229129392059081,0.986631457336194
+ER,er ihc restain reading 1,er ihc restain reading 2,405,kappa,0.9928853754940712,0.9769602730634304,1
+ER,er ihc restain reading 1,er ihc restain reading 3,405,kappa,1,1,1
+ER,er ihc restain reading 2,er ihc restain reading 3,405,kappa,0.9928853754940712,0.9769602730634304,1
+PgR,pgr ihc routinestain clinical reading,pgr routinestain reading 2,405,kappa,0.961988656932545,0.9312043485646339,0.9886251930908579
+PgR,pgr ihc routinestain clinical reading,pgr routinestain reading 3,405,kappa,0.9615962937375544,0.9306934994009782,0.9884795903854359
+PgR,pgr ihc routinestain clinical reading,pgr restain reading 1,405,kappa,0.90862034640653,0.8643516455024679,0.9484870751871549
+PgR,pgr ihc routinestain clinical reading,pgr restain reading 2,405,kappa,0.8985537816566254,0.8516661067559841,0.9403063070305906
+PgR,pgr ihc routinestain clinical reading,pgr restain reading 3,405,kappa,0.8933929981574098,0.8456737402273174,0.9359921114230414
+PgR,pgr routinestain reading 2,pgr routinestain reading 3,405,kappa,0.9456127628716461,0.9101106970361442,0.9776119402985075
+PgR,pgr routinestain reading 2,pgr restain reading 1,405,kappa,0.9039145907473309,0.8575186708566291,0.9448485479758534
+PgR,pgr routinestain reading 2,pgr restain reading 2,405,kappa,0.9045036547983966,0.8596689754750481,0.9452451126193115
+PgR,pgr routinestain reading 2,pgr restain reading 3,405,kappa,0.8781636256621542,0.8279208014482716,0.9230848848357512
+PgR,pgr routinestain reading 3,pgr restain reading 1,405,kappa,0.9138755980861244,0.869855095628605,0.952433151939866
+PgR,pgr routinestain reading 3,pgr restain reading 2,405,kappa,0.8823855536195153,0.8326295237749384,0.9276111823066321
+PgR,pgr routinestain reading 3,pgr restain reading 3,405,kappa,0.877248468076695,0.8271535542113149,0.9232824802487415
+PgR,pgr restain reading 1,pgr restain reading 2,405,kappa,0.9578783151326054,0.9264829700916183,0.9842234427953722
+PgR,pgr restain reading 1,pgr restain reading 3,405,kappa,0.9421616358325219,0.9068698495367058,0.9733436887069384
+PgR,pgr restain reading 2,pgr restain reading 3,405,kappa,0.9424455784510044,0.9057043073341096,0.973773167035785
+HER2,her2 ihc clinreading,her2 ihc reading 2,297,kappa,1,1,1
+HER2,her2 ihc clinreading,her2 ihc reading 3,302,kappa,1,1,1
+HER2,her2 ihc clinreading,her2 sish reading 1,303,kappa,0.9616746774601569,0.917919127909718,0.99110053749229
+HER2,her2 ihc clinreading,her2 sish reading 2,308,kappa,0.9525686830109646,0.9062750414615934,0.9903047091412741
+HER2,her2 ihc clinreading,her2 sish reading 3,303,kappa,0.9620775969962453,0.9199037782509945,0.9913312162046175
+HER2,her2 ihc clinreading,her2 clinical status,313,kappa,0.9905560751893311,0.9680470956545411,1
+HER2,her2 ihc reading 2,her2 ihc reading 3,318,kappa,1,1,1
+HER2,her2 ihc reading 2,her2 sish reading 1,319,kappa,0.9342558516119535,0.8801502817783344,0.9770255671588044
+HER2,her2 ihc reading 2,her2 sish reading 2,323,kappa,0.924691070179529,0.8692258868688784,0.9715994020926757
+HER2,her2 ihc reading 2,her2 sish reading 3,318,kappa,0.9342004138338753,0.8805254097746049,0.9783275403802904
+HER2,her2 ihc reading 2,her2 clinical status,330,kappa,0.9340941512125535,0.8792403547105719,0.9798890852580899
+HER2,her2 ihc reading 3,her2 sish reading 1,338,kappa,0.9414853713428357,0.8896913336251457,0.9813845899653025
+HER2,her2 ihc reading 3,her2 sish reading 2,344,kappa,0.9324127091051981,0.8773476678948231,0.9786706349206349
+HER2,her2 ihc reading 3,her2 sish reading 3,338,kappa,0.9421892816419613,0.8908327501749477,0.9815904390095089
+HER2,her2 ihc reading 3,her2 clinical status,352,kappa,0.9434204886412345,0.8931803133966012,0.9819746005735353
+HER2,her2 sish reading 1,her2 sish reading 2,386,kappa,0.9922920244418707,0.974254079772333,1
+HER2,her2 sish reading 1,her2 sish reading 3,377,kappa,1,1,1
+HER2,her2 sish reading 1,her2 clinical status,385,kappa,0.9014550394770521,0.8447073737587154,0.9498277948431537
+HER2,her2 sish reading 2,her2 sish reading 3,383,kappa,0.9922755783232157,0.9747478077404891,1
+HER2,her2 sish reading 2,her2 clinical status,391,kappa,0.8947874221572999,0.8357633504975449,0.9452773737808728
+HER2,her2 sish reading 3,her2 clinical status,382,kappa,0.9012370231892128,0.8431787736052894,0.949700914186825
+Ki67,ki67 reading 1,ki67 reading 2,405,kappa,0.7171753059799322,0.6463482336019907,0.7829637505492181
+Ki67,ki67 reading 1,ki67 reading 3,405,kappa,0.750572758850048,0.6847865742429771,0.8123950893483095
+Ki67,ki67 reading 2,ki67 reading 3,405,kappa,0.722357252365105,0.6521178237667308,0.7874493927125505
+NHG,nhg reading 1,nhg reading 2,405,kappa,0.6909857210333177,0.6209017638978375,0.7586324328926404
+NHG,nhg reading 1,nhg reading 3,405,kappa,0.6472893533638144,0.5740704587853845,0.7169065811158926
+NHG,nhg reading 2,nhg reading 3,405,kappa,0.6320152346813039,0.554754624529598,0.7060163199446292
+PAM50,GEO primary,GEO replicate,136,discordance,0.05147058823529412,0.02094147672592285,0.1031734146021663
