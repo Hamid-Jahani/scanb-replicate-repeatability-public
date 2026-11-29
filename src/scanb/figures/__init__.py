@@ -7,8 +7,7 @@ from ..tables import FAMILY_LABELS, MAIN_MODELS
 
 
 COLORS = {'single_gene': '#E69F00', 'ridge': '#0072B2', 'elastic_net': '#009E73', 'gbt': '#D55E00',
-          'ktsp': '#CC79A7', 'G1': '#E69F00', 'G2': '#56B4E9', 'G3': '#009E73',
-          'replicate': '#0072B2', 'matched': '#E69F00', 'permuted': '#CC79A7'}
+          'ktsp': '#CC79A7', 'permuted_ridge': '#000000', 'G1': '#E69F00', 'G2': '#56B4E9', 'G3': '#009E73'}
 SHAPES = ('o', 's', '^', 'D', 'v')
 WIDTH = 178 / 25.4
 
@@ -65,7 +64,8 @@ def _study_design(figure, context):
                 if n:
                     b.barh(i, n, left=left, color=tint, hatch=hatch, edgecolor='#333333', linewidth=.4)
                     if n >= 5:
-                        b.text(left + n / 2, i, str(n), va='center', ha='center')
+                        b.text(left + n / 2, i, str(n), va='center', ha='center',
+                               bbox=dict(facecolor='white', edgecolor='none', boxstyle='square,pad=.12'))
                     left += n
         b.text(left + 1, i, str(left), va='center')
     b.set_yticks(range(len(labels)), labels)
@@ -116,20 +116,24 @@ def _gray_and_reclassification(figure, context):
 
     _layout(figure, 116)
     grid = figure.add_gridspec(2, 5, height_ratios=[1, 2.1])
-    for i, task in enumerate(context['tasks']):
-        axis = figure.add_subplot(grid[0, i])
-        if i == 0:
-            _letter(axis, 'A')
-            axis.set_ylabel('Tumor profiles')
+    margins = []
+    for task in context['tasks']:
         frame = context['ridge_scores'][task]
-        data = frame.loc[~frame.index.str.endswith('repl'), 'score'] - frame['threshold'].iat[0]
+        primaries = frame.loc[~frame.index.str.endswith('repl'), 'score']
+        margins.append(primaries.to_numpy() - frame['threshold'].iat[0])
+    bins = np.linspace(min(data.min() for data in margins), max(data.max() for data in margins), 36)
+    counts_axis = figure.add_subplot(grid[0, 0])
+    _letter(counts_axis, 'A')
+    counts_axis.set_ylabel('Tumor profiles')
+    for i, (task, data) in enumerate(zip(context['tasks'], margins, strict=True)):
+        axis = counts_axis if i == 0 else figure.add_subplot(grid[0, i], sharex=counts_axis, sharey=counts_axis)
         width = context['ridge'].loc[(task, 'gray_zone_half_width'), 'estimate']
         axis.axvspan(-width, width, color='#E69F00', alpha=.28)
         axis.axvline(0, color='.35', linestyle=':')
-        axis.hist(data, bins=35, histtype='step', color=COLORS['ridge'], linewidth=.8)
+        axis.hist(data, bins=bins, histtype='step', color=COLORS['ridge'], linewidth=.8)
         axis.set_xlabel(task)
         if i:
-            axis.set_yticklabels([])
+            axis.tick_params(axis='y', labelleft=False)
     forest = figure.add_subplot(grid[1, :3])
     calibration = figure.add_subplot(grid[1, 3:])
     _letter(forest, 'B')
@@ -199,14 +203,14 @@ def _explanations(figure, context):
     share = _rows(context['tables'], 'gene_noise_share').query("model == 'ridge' and representation == 'R-rank' and analysis == 'primary'")
     labels = []
     for i, task in enumerate(context['tasks']):
-        for offset, model, comparison, tint, marker in [(-.2, 'ridge', 'replicate', 'replicate', 'o'),
-                                                        (0, 'ridge', 'matched', 'matched', 's'),
-                                                        (.2, 'permuted_ridge', 'replicate', 'permuted', '^')]:
+        for offset, model, comparison, marker in [(-.2, 'ridge', 'replicate', 'o'),
+                                                  (0, 'ridge', 'matched', 's'),
+                                                  (.2, 'permuted_ridge', 'replicate', '^')]:
             row = explain.loc[(task, model, comparison, 'top_10_overlap')]
-            _point(a, row.estimate, i + offset, row.lower, row.upper, color=COLORS[tint], marker=marker, horizontal=True)
+            _point(a, row.estimate, i + offset, row.lower, row.upper, color=COLORS[model], marker=marker, horizontal=True)
         for offset, comparison, marker in [(-.13, 'replicate', 'o'), (.13, 'matched', 's')]:
             row = explain.loc[(task, 'ktsp', comparison, 'rule_agreement')]
-            _point(b, row.estimate, i + offset, row.lower, row.upper, color=COLORS[comparison], marker=marker, horizontal=True)
+            _point(b, row.estimate, i + offset, row.lower, row.upper, color=COLORS['ktsp'], marker=marker, horizontal=True)
         genes = share.loc[share['task'].eq(task)].dropna(subset=['estimate'])
         if not genes.empty:
             row = genes.iloc[np.argmax(np.abs(genes.estimate))]
@@ -232,18 +236,27 @@ def _noise_and_refit(figure, context):
     coverage = _rows(context['tables'], 'noise_coverage').query(
         "model == 'ridge' and estimand == 'abs_score_difference' and donor_type == 'all' and margin == 'overall'"
     )
-    for j, gen in enumerate(('G1', 'G2', 'G3')):
+    generators = ('G1', 'G2', 'G3')
+    levels = sorted(coverage['nominal'].unique())
+    group_step = len(context['tasks']) + 1
+    level_step = len(generators) * group_step + 1
+    level_starts = {level: k * level_step for k, level in enumerate(levels)}
+    for j, gen in enumerate(generators):
         rows = coverage.loc[coverage['generator'].eq(gen)]
         for i, task in enumerate(context['tasks']):
             for row in rows.loc[rows['task'].eq(task)].itertuples(index=False):
-                _point(a, row.nominal + (j - 1) * .019 + (i - 2) * .003, row.estimate, row.lower, row.upper,
+                position = level_starts[row.nominal] + j * group_step + i
+                _point(a, position, row.estimate, row.lower, row.upper,
                        color=COLORS[gen], marker=SHAPES[j])
-    a.plot([.42, 1], [.42, 1], color='.55', linewidth=.7, linestyle=':')
+    group_end = len(generators) * group_step - 2
+    for level, start in level_starts.items():
+        a.hlines(level, start - .5, start + group_end + .5, color='.55', linewidth=.7, linestyles=':')
+    a.set_xticks([start + group_end / 2 for start in level_starts.values()], [f'{level:.0%}' for level in levels])
     a.set(xlabel='Nominal predictive coverage', ylabel='Observed coverage')
-    a.xaxis.set_major_formatter(PercentFormatter(1))
     a.yaxis.set_major_formatter(PercentFormatter(1))
     vr = _rows(context['tables'], 'variance_ratio').set_index(['task', 'model'])
     training = _rows(context['tables'], 'training_refits').set_index(['task', 'model', 'estimand'])
+    refit_labels = {'ridge': [], 'gbt': []}
     for i, task in enumerate(context['tasks']):
         for j, model in enumerate(('ridge', 'gbt')):
             row = vr.loc[(task, model)]
@@ -255,6 +268,8 @@ def _noise_and_refit(figure, context):
             refit = training.loc[(task, model, 'median_training_sd')]
             _point(d, tech.estimate, refit.estimate, refit.lower, refit.upper, color=COLORS[model], marker=SHAPES[j])
             d.hlines(refit.estimate, tech.lower, tech.upper, color=COLORS[model], linewidth=.6)
+            interval_edge = tech.lower if model == 'ridge' else tech.upper
+            refit_labels[model].append((task, interval_edge, refit.estimate))
     b.set(yticks=range(len(context['tasks'])), yticklabels=context['tasks'], xlabel='Variance ratio')
     b.invert_yaxis()
     dose = _rows(context['tables'], 'dose_response').query("estimand == 'err'")
@@ -268,6 +283,19 @@ def _noise_and_refit(figure, context):
     d.set(xlabel='Technical SD', ylabel='Median training-refit SD')
     bound = max(d.get_xlim()[1], d.get_ylim()[1])
     d.plot([0, bound], [0, bound], color='.5', linestyle=':', linewidth=.6)
+    ridge_label_x = min(edge for _, edge, _ in refit_labels['ridge']) - .015
+    gbt_label_x = max(edge for _, edge, _ in refit_labels['gbt']) + .018
+    d.set_xlim(left=min(d.get_xlim()[0], ridge_label_x - .09))
+    for model, label_x, alignment in [('ridge', ridge_label_x, 'right'), ('gbt', gbt_label_x, 'left')]:
+        labels = sorted(refit_labels[model], key=lambda label: label[2])
+        y = np.array([estimate for _, _, estimate in labels])
+        # Space adjacent labels and center them around their interval endpoints.
+        spacing = np.arange(len(y)) * .055
+        label_y = np.maximum.accumulate(y - spacing) + spacing
+        label_y -= np.mean(label_y - y)
+        for (task, edge, estimate), label_center in zip(labels, label_y, strict=True):
+            d.annotate(task, (edge, estimate), xytext=(label_x, label_center), ha=alignment, va='center',
+                       arrowprops=dict(arrowstyle='-', color='.5', linewidth=.5))
 
 
 def run_figures(root, config):

@@ -2,9 +2,11 @@ source_key,claim,locator
 saal2015,SCAN-B assembled breast tumor RNA-seq cohorts,Abstract and prospective accrual description
 brueffer2018,Public development and validation RNA-seq cohorts supported classifiers of breast biomarkers,Methods and data availability
 brueffer2018,The original study reported technical-replicate call concordance,Reproducibility analysis and technical replicates
+brueffer2018,The development and validation cohorts used different preservation workflows,Methods RNA Sequencing and Data Supplement
+brueffer2018,Reader agreement and classifier agreement against pathology provide different reference comparisons,Results Histopathologic Evaluation and Concordance Between Histopathology and RNA-Seq Biomarker Classifiers
 staaf2022,SCAN-B supports RNA-seq single-sample predictors,Abstract and development cohort methods
-saghir2022,Paired sampling and repeat pathology comparisons contextualize expression biomarker agreement,Results on paired core and surgical samples
-allison2020,The alternate ER/PgR label analysis reflects a clinically used low-positive cutoff,Recommendations for ER and PgR testing
+saghir2022,Comparisons of core biopsies and surgical specimens show agreement varies across specimen types and biomarker methods,Results on paired core and surgical samples
+allison2020,The alternate ER/PgR label analysis reflects the one-percent threshold for positivity,Recommendations Table 1 and Clinical Question 1
 chen2016,Gradient-boosted tree methodology is implemented by XGBoost,Abstract and tree boosting method
 geman2004,Gene-expression ordering supports pair-based classification,Abstract and discriminating gene pairs
 tan2005,Disjoint top-scoring pairs form a gene order classifier,Methods classification by pairwise comparisons

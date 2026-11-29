@@ -11,9 +11,9 @@
 | P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
 | P7 Noise structure | Complete. Noise generators, validation, dose response, and difference bank generated. |
 | P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
-| P9 Figures, tables and numbers | Figures, tables, and numbers generated. Visual inspection of the six PNG files pending. |
-| P10 Literature | Prepared 55 verified records and checked all 25 draft citation keys. Final audit follows figure generation. |
-| P11 Manuscript | Study PDFs compiled for inspection. Figure and internal reviews remain pending. |
+| P9 Figures, tables and numbers | Complete. The six figures were inspected and regenerated from study results. The registry contains 61,080 values. |
+| P10 Literature | Complete. Cross-checked 55 verified records against BibTeX and audited all 25 distinct cited keys before final drafting. |
+| P11 Manuscript | Study PDFs compiled for inspection. Final interpretation, captions, and compilation are in progress. |
 | P12 Internal review | Pending |
 | P13 Reproducibility and hand-off | Pending |
 
@@ -21,13 +21,13 @@
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
-Development-side benchmarks on 2026-11-28 supported restarting the full nested fit with initialized SAGA and explicit optimality checks. The partial checkpoints from the earlier implementation are retained separately. Follow `work/study-runner.stdout.log`, `work/study-runner.stderr.log`, and `work/develop-workers*.log`. The independent cold-refit cache contains two NHG and two ER gradient-boosted tree bundles fitted with development-only inputs. Both independently fitted ER model files and all 102 ER fold records matched the main-run files byte-for-byte before copying. After the main development run, the runner completes the independent fit, compares the manifest, tags the freeze, and generates study figures and inspection PDFs after validation scoring. Figure inspection, internal review, and clean-clone verification require the study outputs.
+The real study run completed through figure and table generation and inspection PDF compilation. The cold refit independently reproduced all 230 frozen model artifacts byte-for-byte before scoring 3,409 validation profiles. The six study figures were inspected and the final typography and axes were checked at manuscript width. Final drafting precedes the PDF-only reviews and the real clean-clone reproduction.
 
 A development-only fixture reproduced all 120 frozen hashes across worker counts after standardizing the serialization of numerically identical arrays. An end-to-end clean clone of a synthetic study independently reproduced 46,716 registered values and rebuilt both PDFs. The later synthetic integration rebuilt both revised PDFs after correcting ridge-path denominators, held-out bootstrap intervals, and the zero-dose identity check. It traced all 44 abstract and Results keys. The reproduction script resumes the clean clone for the reviewed commit, retries worker failures at lower concurrency, and verifies publication of `main` and the candidate tag on the private GitHub remote. The unit suite passed 74 tests.
 
 To fit the working-storage limit, P4 now stores retained normalized inputs once per representation and reconstructs the linear attribution products from those inputs and the frozen weights. A synthetic rerun reproduced all eight P4–P5 result files exactly. Three inactive joblib temporary directories from earlier attempts were moved to `E:\scanb-run-scratch` to leave space for the study outputs.
 
-A short processor-affinity trial on the active development workers used the existing folds and model settings. Original affinity masks were restored when available Windows commit memory dropped during the trial. Both fits remained active.
+A short processor-affinity trial during development used the existing folds and model settings. Original affinity masks were restored when available Windows commit memory dropped during the trial.
 
 GitHub backup is private and uses SSH. The last verified remote commit is `b7fc977`. Newer commits are saved locally while the requested `G:` drive is unavailable. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
 
