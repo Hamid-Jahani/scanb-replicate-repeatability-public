@@ -61,3 +61,20 @@ def test_main_table_two_preserves_estimates_in_two_readable_panels(tmp_path):
     assert r'\shortstack[r]' in accuracy_panel and r'\shortstack[r]' in reliability_panel
     assert registry.values['t2_er_ridge_labeled_n'] == 3073
     assert registry.values['t2_er_ridge_flip_count'] == 113
+def test_supplement_retains_small_proxy_and_pinball_effects(tmp_path, monkeypatch):
+    import pandas as pd
+
+    from scanb import tables
+    from scanb.numbers import NumberRegistry
+
+    run_order = pd.DataFrame([dict(task=None, model=None, estimand='centroid_correlation', n=135,
+                                  estimate=.000349, lower=.0000725, upper=.000732, p=.0000253)])
+    pinball = pd.DataFrame([dict(task='PgR', model='gbt', estimand='top_10_overlap', comparator='G2',
+                                 n=136, estimate=.000368, lower=.000074, upper=.000662)])
+    sample = {'run_order': run_order, 'noise_pinball': pinball}
+    monkeypatch.setattr(tables, '_read', lambda root, name: sample.get(name, pd.DataFrame()))
+
+    registry = NumberRegistry()
+    tables._supplementary_tables(tmp_path, registry, tmp_path)
+    assert registry.display['sup_run_order_0_estimate'] == '0.000349'
+    assert registry.display['sup_noise_pinball_0_estimate_lower'] == '7.4e-05'

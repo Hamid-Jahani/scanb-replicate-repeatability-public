@@ -215,9 +215,15 @@ def _supplementary_tables(root, registry, generated):
                 if field.startswith('n') and field != 'null_lower' and field != 'null_upper' or field in ('count', 'positive', 'negative', 'actual_flips'):
                     outputs.append(_value(registry, key, value, source, 'count'))
                     continue
-                fmt = 'probability' if field == 'p' else 'percent' if (
-                    name in ('noise_coverage', 'gene_level_err') or getattr(row, 'estimand', None) in PERCENT
-                ) else 'decimal'
+                metric = getattr(row, 'estimand', None)
+                if field == 'p':
+                    fmt = 'probability'
+                elif name == 'noise_pinball' or (name == 'run_order' and metric in ('floor_fraction', 'centroid_correlation')):
+                    fmt = 'scientific'
+                elif name in ('noise_coverage', 'gene_level_err') or metric in PERCENT:
+                    fmt = 'percent'
+                else:
+                    fmt = 'decimal'
                 if field == 'estimate' and hasattr(row, 'lower') and hasattr(row, 'upper'):
                     outputs.append(estimate(registry, key, row, source, fmt))
                 elif field == 'predicted_flips':
