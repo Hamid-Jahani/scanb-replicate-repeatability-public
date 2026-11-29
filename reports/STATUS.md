@@ -13,7 +13,7 @@
 | P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
 | P9 Figures, tables and numbers | Figures, tables, and numbers generated. Visual inspection of the six PNG files pending. |
 | P10 Literature | Prepared 55 verified records and checked all 25 draft citation keys. Final audit follows figure generation. |
-| P11 Manuscript | Draft and checklists compiled with a synthetic fixture. Study PDFs await real results. |
+| P11 Manuscript | Study PDFs compiled for inspection. Figure and internal reviews remain pending. |
 | P12 Internal review | Pending |
 | P13 Reproducibility and hand-off | Pending |
 
