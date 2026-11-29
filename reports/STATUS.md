@@ -11,7 +11,7 @@
 | P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
 | P7 Noise structure | Complete. Noise generators, validation, dose response, and difference bank generated. |
 | P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
-| P9 Figures, tables and numbers | Completed a synthetic fixture render. Waiting for study results. |
+| P9 Figures, tables and numbers | Figures, tables, and numbers generated. Visual inspection of the six PNG files pending. |
 | P10 Literature | Prepared 55 verified records and checked all 25 draft citation keys. Final audit follows figure generation. |
 | P11 Manuscript | Draft and checklists compiled with a synthetic fixture. Study PDFs await real results. |
 | P12 Internal review | Pending |
