@@ -31,8 +31,15 @@ NUMBER_GENERATORS = {
     'model_contrasts.csv': 'compare',
     'ridge_path.csv': 'compare',
     'discordance.csv': 'controls',
+    'reader_context.csv': 'controls',
+    'representativeness.csv': 'controls',
+    'run_order.csv': 'controls',
     'training_refits.csv': 'controls',
+    'dose_response.csv': 'noise',
+    'gene_level_err.csv': 'noise',
     'noise_coverage.csv': 'noise',
+    'noise_flip_validation.csv': 'noise',
+    'noise_pinball.csv': 'noise',
     'variance_ratio.csv': 'noise',
     'external_confirmation.json': 'external',
 }
@@ -90,6 +97,9 @@ def section_number_trace(root, numbers, sources):
 def finalize_audit(root, clone):
     verify_review(root)
     numbers = verify_numbers(root, clone)
+    reviewed = _git(root, 'rev-parse', 'HEAD')
+    if _git(clone, 'rev-parse', 'HEAD') != reviewed:
+        raise ValueError('The clean run must use the reviewed study commit')
     for checkout in (root, clone):
         for name in ('main.pdf', 'supplement.pdf'):
             path = checkout / 'manuscript' / name
@@ -106,8 +116,20 @@ def finalize_audit(root, clone):
     sources = _json(root / 'results/number_sources.json')
     if sources.keys() != numbers.keys():
         raise ValueError('Each manuscript number requires an output source')
+    if sources != _json(clone / 'results/number_sources.json'):
+        raise ValueError('Numeric provenance differs between the reviewed and clean checkouts')
+    external_receipt = 'results/external_confirmation.json'
+    if _json(root / external_receipt) != _json(clone / external_receipt):
+        raise ValueError('External annotation-gate evidence differs between the reviewed and clean checkouts')
+    comparison = ('The two numeric manifests were byte-for-byte identical.'
+                  if (root / 'results/numbers.json').read_bytes() == (clone / 'results/numbers.json').read_bytes()
+                  else 'The manifests differed in their serialized bytes and passed the numeric tolerance.')
+    external = (' The clean run also regenerated the matching external gate receipt from the public annotation.'
+                if (clone / 'work/committed-external-confirmation.json').is_file() else '')
     heading = ['# Final reproducibility audit', '', f'Protocol commit `{protocol}` and model freeze `{frozen}` preceded their respective validation steps.',
-               '', f'A fresh clone reproduced {len(numbers):,} registered values to a relative tolerance of 1e-6 and rebuilt both PDFs.',
+               '', f'A fresh clone of `{reviewed}` reproduced {len(numbers):,} registered values and rebuilt both PDFs. '
+               'Integer values matched exactly and floating-point values matched within a relative tolerance of 1e-6. '
+               f'The numeric source maps matched. {comparison}{external}',
                '', 'The compiled study remains a draft until the author decisions in HUMAN_TODO.md are complete.', '',
                '| Claim | Quantity | Numeric keys and values | Result source | Script | Location |',
                '|---|---|---|---|---|---|']

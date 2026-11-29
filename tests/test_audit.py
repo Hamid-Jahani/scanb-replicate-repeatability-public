@@ -34,13 +34,15 @@ def test_audit_traces_each_number_used_in_abstract_and_results(tmp_path):
     sections = tmp_path / 'manuscript/sections'
     sections.mkdir(parents=True)
     (sections / 'abstract.tex').write_text(r'Tumors \res{development_n}', encoding='utf-8')
-    (sections / 'results.tex').write_text(r'Pairs \res{pairs_qc_n}; tumors \res{development_n}', encoding='utf-8')
-    numbers = {'pairs_qc_n': 8, 'development_n': 20, 'unused_key': 2}
-    sources = {'pairs_qc_n': 'pair_qc.csv', 'development_n': 'work/ingest.json', 'unused_key': 'work/ingest.json'}
+    (sections / 'results.tex').write_text(r'Pairs \res{pairs_qc_n}; tumors \res{development_n}; dose ERR \res{dose_err}', encoding='utf-8')
+    numbers = {'pairs_qc_n': 8, 'development_n': 20, 'dose_err': 0.02, 'unused_key': 2}
+    sources = {'pairs_qc_n': 'pair_qc.csv', 'development_n': 'work/ingest.json',
+               'dose_err': 'dose_response.csv', 'unused_key': 'work/ingest.json'}
     rows = section_number_trace(tmp_path, numbers, sources)
     assert rows == [
         ('development_n', 20, 'Abstract, Results', 'work/ingest.json', 'src/scanb/io_geo.py'),
+        ('dose_err', 0.02, 'Results', 'dose_response.csv', 'src/scanb/noise.py'),
         ('pairs_qc_n', 8, 'Results', 'pair_qc.csv', 'src/scanb/qc.py'),
     ]
     with pytest.raises(ValueError, match='pairs_qc_n'):
-        section_number_trace(tmp_path, {'development_n': 20}, sources)
+        section_number_trace(tmp_path, {'development_n': 20, 'dose_err': 0.02}, sources)

@@ -33,13 +33,21 @@ function Publish-Candidate {
     }
     $env:GIT_SSH_COMMAND = '"C:/Program Files/Git/usr/bin/ssh.exe" -F none -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=G:/.ssh/known_hosts -o HostKeyAlgorithms=ssh-ed25519 -i G:/.ssh/test'
     $ref = "refs/tags/$candidate"
-    $hash = git -C $study rev-parse --verify $ref
-    if ($LASTEXITCODE -ne 0) { throw 'The local submission candidate tag is missing.' }
-    git -C $study push --atomic origin "${ref}:refs/heads/main" $ref
+    $tags = @('refs/tags/protocol-v1', 'refs/tags/models-frozen-v1', $ref)
+    $expected = @{}
+    foreach ($tag in $tags) {
+        $expected[$tag] = git -C $study rev-parse --verify $tag
+        if ($LASTEXITCODE -ne 0) { throw "The local $tag tag is missing." }
+    }
+    $expected['refs/heads/main'] = $expected[$ref]
+    git -C $study push --atomic origin "${ref}:refs/heads/main" @tags
     if ($LASTEXITCODE -ne 0) { throw 'The local candidate is audited. GitHub publication failed.' }
-    $published = git -C $study ls-remote --refs origin refs/heads/main $ref
-    if ($LASTEXITCODE -ne 0 -or "$hash`trefs/heads/main" -notin $published -or "$hash`t$ref" -notin $published) {
-        throw 'GitHub did not return the expected submission candidate commit on both refs.'
+    $published = git -C $study ls-remote --refs origin refs/heads/main @tags
+    if ($LASTEXITCODE -ne 0) { throw 'Could not verify the published refs on GitHub.' }
+    foreach ($remoteRef in $expected.Keys) {
+        if ("$($expected[$remoteRef])`t$remoteRef" -notin $published) {
+            throw "GitHub did not return the expected object for $remoteRef."
+        }
     }
 }
 
@@ -89,6 +97,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Fresh environment setup failed.' }
     uv run python -m scanb.audit $clone --preflight
     if ($LASTEXITCODE -ne 0) { throw 'The reviewed commit must contain the internal review records.' }
+    $annotation = Join-Path $study 'work/mendeley-gene-annotations.tsv'
+    if (Test-Path -LiteralPath $annotation) {
+        New-Item -ItemType Directory -Path 'work' -Force | Out-Null
+        Copy-Item -LiteralPath $annotation -Destination 'work/mendeley-gene-annotations.tsv'
+        $externalReceipt = 'results/external_confirmation.json'
+        $originalReceipt = 'work/committed-external-confirmation.json'
+        if ((Test-Path -LiteralPath $externalReceipt) -and !(Test-Path -LiteralPath $originalReceipt)) {
+            Move-Item -LiteralPath $externalReceipt -Destination $originalReceipt
+        }
+    }
     Invoke-ClonePipeline -WorkerCount $Workers
     uv run python -m scanb.audit $study $clone
     if ($LASTEXITCODE -ne 0) { throw 'Final audit prerequisites are incomplete.' }
