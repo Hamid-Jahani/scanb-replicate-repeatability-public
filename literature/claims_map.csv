@@ -2,11 +2,15 @@ source_key,claim,locator
 saal2015,SCAN-B assembled breast tumor RNA-seq cohorts,Abstract and prospective accrual description
 brueffer2018,Public development and validation RNA-seq cohorts supported classifiers of breast biomarkers,Methods and data availability
 brueffer2018,The original study reported technical-replicate call concordance,Reproducibility analysis and technical replicates
-brueffer2018,The development and validation cohorts used different preservation workflows,Methods RNA Sequencing and Data Supplement
+brueffer2018,Development overrepresented HER2-positive and ER-negative tumors and used snap-frozen surgical tissue. Validation used RNAlater-preserved tumor tissue.,Methods Patients and Tumor Processing and RNA Sequencing
+brueffer2018,Validation came from surgical cases of primary nonmetastatic unilateral invasive breast cancer diagnosed in southern Sweden from September 2010 to March 2015 with available tumor and acceptable sequencing quality.,Appendix Figure A1
+brueffer2018,GEO deposits used TopHat2 and Cufflinks with different genome builds and report log2 of gene-level FPKM plus 0.1.,Data availability and GEO GSE81538 and GSE96058 series matrix Sample_data_processing records
+brueffer2018,GSE96058 contains new-library and same-library resequencing repeats measured on HiSeq 2000 and NextSeq 500 instruments.,Data availability and GEO GSE96058 Overall design and Platforms
+brueffer2018,Development used consensus ER PgR HER2 Ki67 and NHG with percent positive nuclei for Ki67.,Methods Histopathology and GEO GSE81538 pathology consensus key
 brueffer2018,Reader agreement and classifier agreement against pathology provide different reference comparisons,Results Histopathologic Evaluation and Concordance Between Histopathology and RNA-Seq Biomarker Classifiers
 staaf2022,SCAN-B supports RNA-seq single-sample predictors,Abstract and development cohort methods
 saghir2022,Comparisons of core biopsies and surgical specimens show agreement varies across specimen types and biomarker methods,Results on paired core and surgical samples
-allison2020,The alternate ER/PgR label analysis reflects the one-percent threshold for positivity,Recommendations Table 1 and Clinical Question 1
+allison2020,The alternate development ER/PgR threshold begins at one percent nuclear staining.,Recommendation 1.1 Optimal Algorithm for ER/PgR Testing
 chen2016,Gradient-boosted tree methodology is implemented by XGBoost,Abstract and tree boosting method
 geman2004,Gene-expression ordering supports pair-based classification,Abstract and discriminating gene pairs
 tan2005,Disjoint top-scoring pairs form a gene order classifier,Methods classification by pairwise comparisons

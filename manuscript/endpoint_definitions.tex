@@ -1,0 +1,21 @@
+\subsection{Pathology endpoint definitions}\label{sec:supp-endpoints}
+
+The development mappings follow \path{GSE81538_pathology_consensus_key.xlsx} and the series-matrix fields. The validation mappings use the routine pathology categories in the GSE96058 series matrices.
+
+\begin{center}
+\begin{tabular}{@{}l L{0.43\linewidth} L{0.40\linewidth}@{}}
+\toprule
+Endpoint & GSE81538 development & GSE96058 validation \\
+\midrule
+ER & \texttt{er consensus}. Positive codes 2 and 3, negative codes 0 and 1. & \texttt{er status}. Positive 1, negative 0. \\
+PgR & \texttt{pgr consensus}. Positive codes 2 and 3, negative codes 0 and 1. & \texttt{pgr status}. Positive 1, negative 0. \\
+HER2 & \texttt{her2 consensus}. Amplified 1, normal 0. & \texttt{her2 status}. Positive 1, negative 0. \\
+Ki67 & \texttt{ki67 consensus}. High if more than 20\% of nuclei stained positive, low otherwise. & \texttt{ki67 status}. High 1, low 0. \\
+NHG & \texttt{nhg consensus}. High grade 3, lower grades 1 and 2. & \texttt{nhg}. High G3, lower G1 and G2. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For ER and PgR, the development workbook defines codes 0--3 as 0\%, 1--10\%, 11--50\%, and 51--100\% nuclear staining, respectively. The primary definition assigns the 1--10\% bin to the negative class, including 10\%. The one-percent sensitivity refit assigns that bin to the positive class. The same deposited binary ER and PgR validation labels apply to both fits. The validation fields provide the routine categories without the underlying staining percentages or the IHC and SISH readings used to resolve individual HER2 statuses. The code \texttt{NA} was treated as missing for all validation endpoints.
+
+For the pairwise reader comparisons in development, ER, PgR, and Ki67 used the same cutoffs as the primary development endpoints. NHG was high at a sum of at least 8 across tubule formation, nuclear pleomorphism, and mitotic count, with all three components required. For HER2 IHC readings, 3+ was positive and 0 and 1+ were negative. Comparisons involving a 2+ IHC reading omitted that case. For SISH, codes 1, 2, and 3 were positive (amplified, low amplified, and polysomy with amplification), and codes 0 and 4 were negative (normal and polysomy without amplification). The separate clinical HER2 status used 1 for positive and 0 for negative. Each reader comparison required two available values.

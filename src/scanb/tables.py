@@ -89,6 +89,16 @@ def _cohort_table(frame, registry, generated):
                 key = slug('t1', group, characteristic, value)
                 cells.append(estimate(registry, key, row, 'representativeness.csv', form))
             rows.append([names[characteristic], *cells])
+        if characteristic == 'ki67 status':
+            missing = frame.loc[frame['characteristic'].eq(characteristic) & frame['value'].fillna('NA').eq('NA')]
+            missing = missing.set_index('group').reindex(column_order, fill_value=0)
+            cells = []
+            for group, row in missing.iterrows():
+                key = slug('t1', group, 'ki67_missing')
+                count = _value(registry, key + '_n', row['count'], 'representativeness.csv', 'count')
+                rate = _value(registry, key + '_proportion', row['estimate'], 'representativeness.csv', 'percent')
+                cells.append(f'{count} ({rate})')
+            rows.append(['Ki67 missing', *cells])
     _save_table(generated / 't1_cohorts.tex', 'lrr', ['Characteristic', 'Development', 'Validation'], rows)
 
 
@@ -135,10 +145,14 @@ def _gray_zone(reliability, discordance, registry, generated, config):
         entries = [task]
         for metric in names:
             frame, source = (rel, 'reliability.csv') if metric.startswith('gray') else (ds, 'discordance.csv')
-            entries.append(estimate(registry, slug('t3', task, metric), frame.loc[(task, metric)], source, _format(metric)))
+            entries.append(estimate(registry, slug('t3', task, metric), frame.loc[(task, metric)],
+                                    source, _format(metric), stacked=True))
         rows.append(entries)
-    _save_table(generated / 't3_gray_zone.tex', 'lrrrrrr',
-                ['Task', 'Width', 'Occupancy', 'Discordant', 'Concordant', 'Ratio', 'Flip probability threshold'], rows)
+    cutoff = registry.add('discordance_flip_probability', config['estimands']['discordance_flip_probability'],
+                          'config/analysis.yaml', format='percent')
+    _save_table(generated / 't3_gray_zone.tex', '@{}lrrrrrr@{}',
+                ['Task', 'Full width', 'Occupancy', 'Discordant', 'Concordant', 'Ratio',
+                 rf'\shortstack[r]{{Discordant with \\ flip probability $\geq$ {cutoff}}}'], rows)
 
 
 def _register_ranges(registry, prefix, frame, source, metrics):
@@ -180,14 +194,42 @@ def _supplementary_tables(root, registry, generated):
         ('run_order', 'Run-order quality proxies and paired score bias', ('task', 'model', 'estimand'), ('n', 'p', 'estimate')),
         ('reader_context', 'Pathology reader and PAM50 context', ('task', 'reader_a', 'reader_b', 'estimand'), ('n', 'estimate')),
         ('training_refits', 'Technical and training-sample variability', ('task', 'model', 'estimand'), ('n', 'n_refits', 'estimate')),
-        ('noise_coverage', 'Held-out predictive coverage', ('task', 'model', 'generator', 'donor_type', 'estimand', 'nominal', 'margin'), ('n', 'estimate')),
+        ('noise_coverage', 'Held-out predictive coverage', ('task', 'model', 'generator', 'estimand', 'nominal', 'margin'), ('n', 'estimate')),
         ('noise_pinball', 'Paired pinball-loss differences, G3 minus comparator', ('task', 'model', 'estimand', 'comparator'), ('n', 'estimate')),
-        ('noise_flip_validation', 'Observed and simulated held-out flips', ('task', 'model', 'generator', 'donor_type'), ('n', 'actual_flips', 'predicted_flips')),
+        ('noise_flip_validation', 'Observed and simulated held-out flips', ('task', 'model', 'generator'), ('n', 'actual_flips', 'predicted_flips')),
         ('variance_ratio', 'Variance-ratio tests', ('task', 'model'), ('n', 'n_g2_draws', 'n_g2_finite', 'estimate', 'null_lower', 'null_upper', 'p')),
         ('gene_level_err', 'Gene- and score-level reclassification', ('task', 'model'), ('n', 'n_donors', 'estimate', 'score_level_err')),
         ('dose_response', 'Dose-response estimates', ('task', 'dose', 'estimand'), ('n', 'n_donors', 'estimate')),
         ('dose_checks', 'Empirical dose monotonicity', ('task', 'estimand'), ('monotone',)),
     )
+    held_out_headings = {
+        'noise_coverage': ['Coverage (interval)'],
+        'noise_flip_validation': ['Observed flips', 'Expected flips (interval)'],
+    }
+    donor_and_target_types = {
+        'all': ['All types', 'All types'],
+        'new_library': ['New library', 'Resequenced'],
+        'resequenced': ['Resequenced', 'New library'],
+    }
+    section_notes = {
+        'explanation_reliability': (
+            'Only the modeled gene can have a nonzero attribution in a single-gene model. '
+            'Leading lists are filled out with unused genes in a fixed order. '
+            'Perfect overlap in these rows can follow from this zero padding and tie rule.'
+        ),
+        'noise_coverage': (
+            'The target count refers to held-out pairs in the indicated margin set. In pooled analyses, '
+            'each deposited pair is a target once, and all other pairs are eligible donors for that target. '
+            'Mixed pairs enter this pooled analysis and are excluded as both donors and targets in cross-type transfer. '
+            'Intervals resample target pairs while holding their simulations and heavily reused donor pools fixed. '
+            'The percentile interval collapses to the observed boundary when every target is covered or when none is covered.'
+        ),
+        'noise_flip_validation': (
+            'The target count refers to held-out pairs. Mixed pairs enter the pooled analysis and are excluded '
+            'from both roles in cross-type transfer. Intervals describe uncertainty in the sum of the '
+            'simulated flip probabilities conditional on the existing donor pools. The observed column gives realized counts.'
+        ),
+    }
     includes = []
     for name, title, fields, quantities in sections:
         data = _read(root, name)
@@ -204,7 +246,10 @@ def _supplementary_tables(root, registry, generated):
                     fmt = 'count' if field == 'margin' else 'scientific' if field == 'c' else 'decimal'
                     descriptors.append(_value(registry, prefix + '_' + field, value, source, fmt))
                 else:
-                    descriptors.append(tex_escape(FAMILY_LABELS.get(value, str(value).replace('_', ' '))))
+                    label = ('ERR difference (percentage points)'
+                             if name == 'model_contrasts' and field == 'estimand' and value == 'err'
+                             else FAMILY_LABELS.get(value, str(value).replace('_', ' ')))
+                    descriptors.append(tex_escape(label))
             outputs = []
             for field in quantities:
                 value = getattr(row, field)
@@ -218,6 +263,8 @@ def _supplementary_tables(root, registry, generated):
                 metric = getattr(row, 'estimand', None)
                 if field == 'p':
                     fmt = 'probability'
+                elif name == 'model_contrasts' and metric == 'err':
+                    fmt = 'percentage_points'
                 elif name == 'noise_pinball' or (name == 'run_order' and metric in ('floor_fraction', 'centroid_correlation')):
                     fmt = 'scientific'
                 elif name in ('noise_coverage', 'gene_level_err') or metric in PERCENT:
@@ -233,13 +280,37 @@ def _supplementary_tables(root, registry, generated):
                     outputs.append(f'{point} ({lo}, {hi})')
                 else:
                     outputs.append(_value(registry, key, value, source, fmt))
-            rows.append([', '.join(descriptors), *outputs])
+            cohorts = donor_and_target_types[row.donor_type] if name in held_out_headings else []
+            rows.append([', '.join(descriptors), *cohorts, *outputs])
         output = f'supp_{name}.tex'
         columns = r'p{.36\linewidth}' if len(quantities) > 4 else r'p{.45\linewidth}'
         heading = ['Comparison', *(tex_escape(value.replace('_', ' ')) for value in quantities)]
+        if name in held_out_headings:
+            columns = r'p{.32\linewidth}ll'
+            heading = ['Comparison', 'Donor type', 'Target type', 'Target pairs', *held_out_headings[name]]
         _save_table(generated / output, columns + 'r' * len(quantities), heading, rows, long=True)
-        includes.extend([f'\\subsection{{{tex_escape(title)}}}', f'{{\\scriptsize\\setlength{{\\tabcolsep}}{{2.5pt}}\\input{{generated/{output}}}}}'])
+        includes.append(f'\\subsection{{{tex_escape(title)}}}')
+        if name in section_notes:
+            includes.append(section_notes[name] + '\n')
+        includes.append(f'{{\\scriptsize\\setlength{{\\tabcolsep}}{{2.5pt}}\\input{{generated/{output}}}}}')
     (generated / 'supplementary_results.tex').write_text('\n'.join(includes) + '\n', encoding='utf-8')
+
+
+def _scoring_diagnostics(registry, checks, config):
+    for key, setting in (
+        ('scoring_clip_probability', 'clip_probability'),
+        ('linear_additivity_tolerance', 'linear_additivity_tol'),
+        ('gbt_additivity_tolerance', 'gbt_additivity_tol'),
+    ):
+        registry.add(key, config['scoring'][setting], 'config/analysis.yaml', format='scientific')
+    primary = checks.query("representation == 'R-rank' and analysis == 'primary'")
+    for model in ('ridge', 'gbt'):
+        bundle_checks = primary.loc[primary['model'].eq(model)]
+        prefix = f'primary_rank_{model}'
+        for field, key in (('n', 'scored_n'), ('n_clipped', 'clipped_n'), ('attribution_n', 'attribution_n')):
+            registry.add(f'{prefix}_{key}', bundle_checks[field].sum(), 'score_checks.csv', format='count')
+        registry.add(f'{prefix}_max_additivity_error', bundle_checks['max_additivity_error'].max(),
+                     'score_checks.csv', format='scientific')
 
 
 def run_tables(root, config):
@@ -251,6 +322,8 @@ def run_tables(root, config):
     pairs = read('pair_qc')
     upper_coverage = max(config['noise']['predictive_bounds'])
     registry.add('g3_coverage_nominal', 100 * upper_coverage, 'config/analysis.yaml', format='count')
+    registry.add('validation_accrual_start_year', 2010, 'literature/claims_map.csv', format='year')
+    registry.add('validation_accrual_end_year', 2015, 'literature/claims_map.csv', format='year')
     sizes = {
         'development_n': metadata['development_input_shape'][1],
         'validation_n': metadata['validation_input_shape'][1],
@@ -269,6 +342,7 @@ def run_tables(root, config):
         registry.add(key, value, source, format='count')
     for kind, group in pairs.assign(kind=pairs['type'].where(~pairs['mixed'], 'mixed')).groupby('kind'):
         registry.add(slug('pairs', kind, 'n'), len(group), 'pair_qc.csv', format='count')
+        registry.add(slug('pairs', kind, 'qc_n'), int(group['passes_qc'].sum()), 'pair_qc.csv', format='count')
     for platform, group in pairs.groupby('platform'):
         registry.add(slug('pairs', platform, 'platform_n'), len(group), 'pair_qc.csv', format='count')
     for task, row in config['tasks'].items():
@@ -286,7 +360,7 @@ def run_tables(root, config):
     })
     contrasts = read('model_contrasts').query("representation == 'R-rank'")
     _register_ranges(registry, 'model_contrast', contrasts, 'model_contrasts.csv', {
-        'sigma_w_over_sd_t': 'decimal', 'err': 'percent',
+        'sigma_w_over_sd_t': 'decimal', 'err': 'percentage_points',
     })
     explain = read('explanation_reliability').query("scenario == 'qc' and representation == 'R-rank' and analysis == 'primary'")
     for comparison in ('replicate', 'matched', 'paired_contrast'):
@@ -312,6 +386,7 @@ def run_tables(root, config):
                  int((discordance.loc[discordance['estimand'].eq('discordant_occupancy'), 'estimate'] < boundary).sum()),
                  'discordance.csv', format='count')
     _gray_zone(reliability, discordance, registry, generated, config)
+    _scoring_diagnostics(registry, read('score_checks'), config)
     _long_estimates(all_reliability, registry, generated)
     _supplementary_tables(root, registry, generated)
     external = json.loads((root / 'results/external_confirmation.json').read_text(encoding='utf-8'))

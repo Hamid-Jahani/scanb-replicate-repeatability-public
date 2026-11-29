@@ -7,8 +7,10 @@ import re
 
 FORMATS = {
     'count': lambda x: f'{int(x):,}',
+    'year': lambda x: str(int(x)),
     'decimal': lambda x: f'{x:.3f}',
     'percent': lambda x: f'{100 * x:.2f}\\%',
+    'percentage_points': lambda x: f'{100 * x:+.2f}',
     'probability': lambda x: f'{x:.3g}' if 0 < x < .0001 else f'{x:.4f}',
     'scientific': lambda x: f'{x:.3g}',
 }
@@ -29,9 +31,10 @@ class NumberRegistry:
             raise ValueError(f'Invalid numeric key {key!r}')
         if not isfinite(value):
             raise ValueError(f'Number {key} is not finite')
-        if format == 'count' and int(value) != value:
+        integer = format in ('count', 'year')
+        if integer and int(value) != value:
             raise ValueError(f'Number {key} is not an integer')
-        raw = int(value) if format == 'count' else float(value)
+        raw = int(value) if integer else float(value)
         rendered = FORMATS[format](value)
         if key in self.values and (raw, rendered, source) != (self.values[key], self.display[key], self.sources[key]):
             raise ValueError(f'Number {key} has conflicting values, sources, or formats')

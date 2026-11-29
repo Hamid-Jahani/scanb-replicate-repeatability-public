@@ -11,17 +11,17 @@
 | P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
 | P7 Noise structure | Complete. Noise generators, validation, dose response, and difference bank generated. |
 | P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
-| P9 Figures, tables and numbers | Complete. The six figures were inspected and regenerated from study results. The registry contains 61,080 values. |
+| P9 Figures, tables and numbers | Complete. The six figures were inspected and regenerated from study results. The final registry contains 61,101 values. |
 | P10 Literature | Complete. Cross-checked 55 verified records against BibTeX and audited all 25 distinct cited keys before final drafting. |
 | P11 Manuscript | Complete. The results-based manuscript and supplement compiled cleanly with both reporting checklists. |
-| P12 Internal review | Pending independent PDF reviews. |
-| P13 Reproducibility and hand-off | Pending |
+| P12 Internal review | Complete. Four independent reviews and point-by-point responses are in the review directory. Round two has no open major issues. |
+| P13 Reproducibility and hand-off | Reviewed version ready for the clean-clone run. |
 
 ## Next action
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
-The real study run completed through figure and table generation and inspection PDF compilation. The cold refit independently reproduced all 230 frozen model artifacts byte-for-byte before scoring 3,409 validation profiles. The six study figures were inspected and the final typography and axes were checked at manuscript width. Final drafting precedes the PDF-only reviews and the real clean-clone reproduction.
+The real study run completed through figure and table generation. The cold refit independently reproduced all 230 frozen model artifacts byte-for-byte before scoring 3,409 validation profiles. The six study figures were inspected at manuscript width and the reviewed manuscript and supplement compiled cleanly. The numeric review matched 18 abstract and 96 Results values to 93 distinct keys. Publication still requires the clean-clone reproduction in P13.
 
 A development-only fixture reproduced all 120 frozen hashes across worker counts after standardizing the serialization of numerically identical arrays. An end-to-end clean clone of a synthetic study independently reproduced 46,716 registered values and rebuilt both PDFs. The later synthetic integration rebuilt both revised PDFs after correcting ridge-path denominators, held-out bootstrap intervals, and the zero-dose identity check. It traced all 44 abstract and Results keys. The reproduction script resumes the clean clone for the reviewed commit, retries worker failures at lower concurrency, and verifies publication of `main` and the candidate tag on the private GitHub remote. The unit suite passed 74 tests.
 

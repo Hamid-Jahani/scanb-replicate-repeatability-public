@@ -1,6 +1,8 @@
 \subsection{Complete accuracy and calibration}
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_accuracy.tex}}
 \subsection{Explanation agreement and its comparison groups}
+Only the modeled gene can have a nonzero attribution in a single-gene model. Leading lists are filled out with unused genes in a fixed order. Perfect overlap in these rows can follow from this zero padding and tie rule.
+
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_explanation_reliability.tex}}
 \subsection{Cohort characteristics}
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_representativeness.tex}}
@@ -17,10 +19,14 @@
 \subsection{Technical and training-sample variability}
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_training_refits.tex}}
 \subsection{Held-out predictive coverage}
+The target count refers to held-out pairs in the indicated margin set. In pooled analyses, each deposited pair is a target once, and all other pairs are eligible donors for that target. Mixed pairs enter this pooled analysis and are excluded as both donors and targets in cross-type transfer. Intervals resample target pairs while holding their simulations and heavily reused donor pools fixed. The percentile interval collapses to the observed boundary when every target is covered or when none is covered.
+
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_noise_coverage.tex}}
 \subsection{Paired pinball-loss differences, G3 minus comparator}
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_noise_pinball.tex}}
 \subsection{Observed and simulated held-out flips}
+The target count refers to held-out pairs. Mixed pairs enter the pooled analysis and are excluded from both roles in cross-type transfer. Intervals describe uncertainty in the sum of the simulated flip probabilities conditional on the existing donor pools. The observed column gives realized counts.
+
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_noise_flip_validation.tex}}
 \subsection{Variance-ratio tests}
 {\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/supp_variance_ratio.tex}}

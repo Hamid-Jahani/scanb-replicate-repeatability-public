@@ -22,9 +22,11 @@ CLAIMS = {
 
 NUMBER_GENERATORS = {
     'config/analysis.yaml': 'tables',
+    'literature/claims_map.csv': 'tables',
     'work/ingest.json': 'io_geo',
     'pair_qc.csv': 'qc',
     'development_performance.csv': 'models',
+    'score_checks.csv': 'scoring',
     'accuracy.csv': 'reliability',
     'reliability.csv': 'reliability',
     'explanation_reliability.csv': 'reliability',
