@@ -24,3 +24,15 @@ def test_number_registry_rejects_conflicts_and_nonfinite_values():
         numbers.add('pair_count', 135, 'fixture.csv')
     with pytest.raises(ValueError, match='finite'):
         numbers.add('missing', float('nan'), 'fixture.csv')
+
+
+def test_small_p_value_does_not_display_as_zero():
+    from scanb.numbers import NumberRegistry
+
+    numbers = NumberRegistry()
+    value = 2.52632e-5
+    numbers.add('run_order_p', value, 'run_order.csv', format='probability')
+    numbers.add('comparison_p', .02163, 'fixture.csv', format='probability')
+    assert numbers.values['run_order_p'] == value
+    assert numbers.display['run_order_p'] == '2.53e-05'
+    assert numbers.display['comparison_p'] == '0.0216'

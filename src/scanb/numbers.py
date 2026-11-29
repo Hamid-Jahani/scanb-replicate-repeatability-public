@@ -9,7 +9,7 @@ FORMATS = {
     'count': lambda x: f'{int(x):,}',
     'decimal': lambda x: f'{x:.3f}',
     'percent': lambda x: f'{100 * x:.2f}\\%',
-    'probability': lambda x: f'{x:.4f}',
+    'probability': lambda x: f'{x:.3g}' if 0 < x < .0001 else f'{x:.4f}',
     'scientific': lambda x: f'{x:.3g}',
 }
 
