@@ -10,7 +10,7 @@
 | P5 Reliability | Complete. Primary, secondary, and sensitivity outputs generated. |
 | P6 Comparisons and sources | Complete. Model contrasts, training refits, and context analyses generated. |
 | P7 Noise structure | Complete. Noise generators, validation, dose response, and difference bank generated. |
-| P8 External confirmation | Metadata compatibility check is prepared. Decision follows P7. |
+| P8 External confirmation | Complete. See the external-confirmation decision and annotation evidence. |
 | P9 Figures, tables and numbers | Completed a synthetic fixture render. Waiting for study results. |
 | P10 Literature | Prepared 55 verified records and checked all 25 draft citation keys. Final audit follows figure generation. |
 | P11 Manuscript | Draft and checklists compiled with a synthetic fixture. Study PDFs await real results. |
