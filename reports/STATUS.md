@@ -15,13 +15,13 @@
 | P10 Literature | Complete. Cross-checked 55 verified records against BibTeX and audited all 25 distinct cited keys before final drafting. |
 | P11 Manuscript | Complete. The results-based manuscript and supplement compiled cleanly with both reporting checklists. |
 | P12 Internal review | Complete. Four independent reviews and point-by-point responses are in the review directory. Round two has no open major issues. |
-| P13 Reproducibility and hand-off | Reviewed version ready for the clean-clone run. |
+| P13 Reproducibility and hand-off | Complete. See FINAL_AUDIT.md. |
 
 ## Next action
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
-The real study run completed through figure and table generation. The cold refit independently reproduced all 230 frozen model artifacts byte-for-byte before scoring 3,409 validation profiles. The six study figures were inspected at manuscript width and the reviewed manuscript and supplement compiled cleanly. The numeric review matched 18 abstract and 96 Results values to 93 distinct keys. Publication still requires the clean-clone reproduction in P13.
+The real study run completed through figure and table generation. The cold refit independently reproduced all 230 frozen model artifacts byte-for-byte before scoring 3,409 validation profiles. The six study figures were inspected at manuscript width and the reviewed manuscript and supplement compiled cleanly. The numeric review matched 18 abstract and 96 Results values to 93 distinct keys. The P13 rerun started on 2026-11-30 in a fresh checkout of the reviewed version.
 
 A development-only fixture reproduced all 120 frozen hashes across worker counts after standardizing the serialization of numerically identical arrays. An end-to-end clean clone of a synthetic study independently reproduced 46,716 registered values and rebuilt both PDFs. The later synthetic integration rebuilt both revised PDFs after correcting ridge-path denominators, held-out bootstrap intervals, and the zero-dose identity check. It traced all 44 abstract and Results keys. The reproduction script resumes the clean clone for the reviewed commit, retries worker failures at lower concurrency, and verifies publication of `main` and the candidate tag on the private GitHub remote. The unit suite passed 74 tests.
 
@@ -29,6 +29,6 @@ To fit the working-storage limit, P4 now stores retained normalized inputs once 
 
 A short processor-affinity trial during development used the existing folds and model settings. Original affinity masks were restored when available Windows commit memory dropped during the trial.
 
-GitHub backup is private and uses SSH. The last verified remote commit is `b7fc977`. Newer commits are saved locally while the requested `G:` drive is unavailable. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
+The private GitHub backup uses SSH. The reviewed commit `75416e0` and the `protocol-v1` and `models-frozen-v1` tags were verified on GitHub after the requested `G:` drive returned on 2026-11-30. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
 
 The external deposit passed the initial metadata gate. Comparing the development-side shared gene symbols with the deposit's official annotation left 663 symbols unmapped. The P8 decision records that compatibility evidence before any external expression download. [Mendeley Data version 4](https://data.mendeley.com/datasets/yzxtxn4nmd/4)
