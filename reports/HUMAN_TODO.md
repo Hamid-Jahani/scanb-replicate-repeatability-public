@@ -2,7 +2,6 @@
 
 The draft includes visible placeholders for all of the following.
 
-- Provide Nilofar Arabi's corresponding-author email.
 - Confirm contributions and designate a guarantor.
 - Confirm funding, grant numbers, and funder roles.
 - Confirm competing interests and financial disclosures.
