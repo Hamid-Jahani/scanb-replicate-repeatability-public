@@ -361,7 +361,7 @@ Answer point by point in `review/response_round1.md`, revise, then run round 2 t
 | Methods | Cohorts and sets; replicate taxonomy and run order; labels; representations; models and freezing; attributions; estimands; noise generators and validation; controls; statistics; protocol, pilot disclosure and deviations; software |
 | Results | R1 pairs, QC, representativeness · R2 accuracy context · R3 decisions and scores · R4 ERR, gray zone, discordance · R5 model and design determinants · R6 explanations vs floor · R7 noise structure · R8 technical vs training-sample instability · (R9 external confirmation) |
 | Discussion | Principal findings; relation to prior work; practical recommendations (report σ_w, ERR and gray zone; test robustness with real replicate noise); limitations; conclusion |
-| Back matter | Key Points; data and code availability; `\todoHuman` placeholders for authors, contributions, funding, competing interests, ethics wording, AI-use statement |
+| Back matter | Key Points; data and code availability; `\todoHuman` placeholders for authors, contributions, funding, competing interests, and ethics wording |
 | Supplement | Protocol, pilot disclosure, deviations, checklists, all sensitivity analyses, per-task extended tables, exploratory label-stratified results |
 
 **Limitations that must appear:** one laboratory and one protocol family; replicates may be QC-triggered re-runs (upper bound); 136 pairs and few minority-class pairs; tails set by a handful of pairs; mixed replicate types; development and validation differ in pipeline, genome build and preservation; routine vs consensus labels; Ki67 labels missing not at random; attributions describe the model, not biology; no pre-analytical or biopsy-sampling variation; inference conditional on fitted models; step-token interpretation inferred.
@@ -397,7 +397,7 @@ Answer point by point in `review/response_round1.md`, revise, then run round 2 t
 
 ## 9. Human decisions (Codex must not make these)
 
-Author list, order, affiliations, contributions; funding and competing interests; ethics statement wording; AI-use disclosure (Codex records what it did, humans word it); final journal; public code/data repository and DOI; any contact with the SCAN-B group; approval to submit. Optional before starting: move the project to `E:` (1.1 TB free) if Phase 8 is wanted without disk pressure.
+Author list, order, affiliations, contributions; funding and competing interests; ethics statement wording; final journal; public code/data repository and DOI; any contact with the SCAN-B group; approval to submit. Optional before starting: move the project to `E:` (1.1 TB free) if Phase 8 is wanted without disk pressure.
 
 ---
 
