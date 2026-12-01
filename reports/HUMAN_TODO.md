@@ -2,7 +2,7 @@
 
 The draft includes visible placeholders for all of the following.
 
-- Confirm author names, order, affiliations, and corresponding-author details.
+- Provide Nilofar Arabi's corresponding-author email and Hamid Jahani's publication affiliation.
 - Confirm contributions and designate a guarantor.
 - Confirm funding, grant numbers, and funder roles.
 - Confirm competing interests and financial disclosures.
