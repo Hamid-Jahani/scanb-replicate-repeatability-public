@@ -1,0 +1,52 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[textwidth=178mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{amsmath,booktabs,caption,graphicx,longtable,placeins,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}}
+\input{generated/numbers.tex}
+\newcommand{\figureAlt}[1]{\par\smallskip{\footnotesize\raggedright\textbf{Alt text:} #1\par}}
+\newcommand{\studyDisplay}[1]{#1}
+\input{sections/tables.tex}
+\input{sections/captions.tex}
+\title{Technical repeatability of RNA sequencing classifier scores, decisions, and gene-level explanations in breast tumors}
+\hypersetup{pdftitle={Technical repeatability of RNA sequencing classifier scores, decisions, and gene-level explanations in breast tumors}}
+\input{../submission/nargab/authors.tex}
+\date{}
+\begin{document}
+\pagestyle{plain}
+\maketitle
+\input{sections/abstract.tex}
+\noindent\textbf{Keywords} breast cancer, RNA sequencing, technical replicates, analytical validity, model explanations
+
+\input{sections/introduction.tex}
+\input{sections/methods.tex}
+\subsection{Ethics and consent}
+This study reanalyzed publicly deposited processed expression profiles and accompanying metadata. The source investigators reported oversight by the regional ethics review board in Lund and written informed consent from participants \citep{brueffer2018}. \todoHuman{Confirm the approval or exemption determination for this secondary analysis and provide the reviewing body and reference if applicable.}
+
+\input{sections/results.tex}
+\FloatBarrier
+\input{sections/discussion.tex}
+
+\section*{Data Availability}
+Processed expression profiles and accompanying metadata are available from the Gene Expression Omnibus under accessions \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE81538}{GSE81538} and \href{https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE96058}{GSE96058} \citep{geo81538,geo96058}. The frozen protocol, analysis code, dependency lock, data manifest, result tables, and replicate-noise bank are stored in the \href{https://github.com/Hamid-Jahani/scanb-replicate-repeatability}{private working repository}. The completed reproducibility audit is recorded at tag \texttt{submission-candidate-v1}. \todoHuman{Supply the versioned public code and results archive, DOI, license, and reviewer-access information.}
+
+\section*{Supplementary Data}
+Supplementary Data are available at NAR Genomics and Bioinformatics Online.
+
+\section*{Acknowledgements}
+OpenAI Codex assisted with analysis and reporting code, reference metadata and reporting-guidance checks, drafting, and an internal manuscript review. The versioned pipeline calculated the registered results from the public GEO inputs. A clean checkout reproduced the numeric registry byte for byte. \todoHuman{Confirm the authors' verification of the outputs and approval of the disclosure.}
+
+\section*{Author Contributions}
+\todoHuman{Confirm each author's CRediT roles and designate the guarantor.}
+
+\section*{Funding}
+\todoHuman{Confirm funding, grant identifiers, and funder roles.}
+
+\section*{Conflict of Interest}
+\todoHuman{Confirm each author's competing interests.}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

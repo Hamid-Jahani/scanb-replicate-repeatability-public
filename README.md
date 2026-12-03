@@ -2,6 +2,8 @@
 
 The approved study plan is in [CODEX_PLAN.md](CODEX_PLAN.md). The repository rules are in [AGENTS.md](AGENTS.md). Use Windows PowerShell from the repository root and keep the supplied GEO files in `datasets/` and the local literature in `papers/`.
 
+The [NAR Genomics and Bioinformatics submission package](submission/nargab/) contains the journal-formatted manuscript, supplement, cover letter, and author confirmations.
+
 ```powershell
 uv venv --python 3.12
 uv sync

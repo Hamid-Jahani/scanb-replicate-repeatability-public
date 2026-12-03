@@ -1,0 +1,29 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=26mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\input{generated/numbers.tex}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7em}
+
+\begin{document}
+{\small\textit{Author-review draft}}\hfill 3 December 2026
+
+Dear Editors,
+
+On behalf of the authors, I propose our manuscript, \emph{Technical repeatability of RNA sequencing classifier scores, decisions, and gene-level explanations in breast tumors}, for consideration as a Standard Paper in \emph{NAR Genomics and Bioinformatics}.
+
+Brueffer and colleagues reported technical-replicate call concordance in SCAN-B. We extend that analysis by quantifying how continuous scores move, projecting how often those changes would cross a frozen cutoff in the primary cohort, and comparing gene-level agreement against score-matched tumors and negative controls. We developed models on \res{development_n} tumors and froze the pipeline before evaluating \res{validation_primary_n} primaries and \res{pairs_total_n} deposited technical pairs. Identity checks retained \res{pairs_qc_n} pairs. The endpoints were estrogen receptor, progesterone receptor, HER2, Ki67, and Nottingham histologic grade. (\href{https://doi.org/10.1200/PO.17.00135}{Brueffer et al., 2018})
+
+Across the primary rank-based ridge models, observed flips ranged from \res{ridge_n_flips_min} to \res{ridge_n_flips_max} per endpoint and projected reclassification from \res{ridge_err_min} to \res{ridge_err_max}. Attribution agreement was higher for repeats than for score-matched different tumors, including in the negative controls. Joint expression perturbations gave near-nominal pooled coverage of score changes, with undercoverage in some transfers from resequencing to new-library pairs. The results characterize remeasurement of extracted RNA within one laboratory. External confirmation was deferred because the candidate annotation was incomplete for the frozen gene universe.
+
+The versioned pipeline computed the registered results from public Gene Expression Omnibus data (GSE81538 and GSE96058), and the numeric registry matched byte for byte on a clean-clone rerun. The code is in a private working repository. Public archiving and licensing are pending author decisions.
+
+OpenAI Codex assisted with analysis and reporting code, reference metadata and reporting-guidance checks, drafting, and an internal manuscript review. Human review and approval remain pending.
+
+Sincerely,\\
+Nilofar Arabi\\
+Corresponding author\\
+\href{mailto:n.arabi@stu.yazd.ac.ir}{n.arabi@stu.yazd.ac.ir}
+\end{document}

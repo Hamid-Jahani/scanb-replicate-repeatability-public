@@ -1,0 +1,40 @@
+\section{Locked protocol and analysis sets}
+The dated protocol and frozen configuration accompany this supplement in \path{protocol/PROTOCOL.md} and \path{config/analysis.yaml}. The development cohort contained \res{development_n} tumors. Validation contained \res{validation_primary_n} primary profiles and \res{pairs_total_n} technical pairs, of which \res{pairs_qc_n} passed reciprocal identity QC. The primary analysis was R-rank ridge for each pathology endpoint. Secondary analyses evaluated the full model grid, alternative model families, explanation comparators, experimental perturbation schemes, and technical versus training-sample variability. The pair filter and locked representation applied common preprocessing to all models and tasks. The estimands, sample sets, exclusions, and interpretation thresholds used in analysis are stated in the main Methods and the protocol.
+
+\input{endpoint_definitions.tex}
+
+\subsection{Pilot disclosure}
+Planning examined deposited label counts and sample identifiers, technical pair expression correlations including one low-correlation pair, per-gene expression ICC, selected genes' within-pair changes, and unsupervised cohort shift. The pilot generated no fitted classifier and no validation scores. It informed scope, the replicate strata, the use of tail-sensitive summaries, and the identity rule. The individual planning summaries are in \path{protocol/PILOT_DISCLOSURE.md}.
+
+\subsection{Deviations}
+Attribution additivity refers to raw margins because clipping may saturate log-odds. Repeatability of scores and decisions uses the prespecified clipped values. Gene variance decomposition and associated variance-ratio checks use additive raw margins. Per-bundle additivity and clipping diagnostics are available in \path{results/tables/score_checks.csv}.
+
+We initialized the elastic-net solver from the development-fold dual problem and checked the penalized gradients and intercept after fitting. Fits that failed the checks proceeded through the original initialization and convergence fallbacks. The dated deviation record in \path{protocol/DEVIATIONS.md} documents the change and its development-only rationale.
+
+The compatibility decision for the optional external dataset and its gene-annotation evidence are recorded in \path{results/external_confirmation.json}.
+
+\subsection{Score and attribution diagnostics}\label{sec:supp-diagnostics}
+Logistic and tree scores used log-odds after clipping probabilities to $[\epsilon,1-\epsilon]$, with $\epsilon$ set to \res{scoring_clip_probability}. For the raw margin additivity checks, the reference term was the frozen intercept in linear models and the bias returned with XGBoost's Shapley contributions in tree models. The tolerances were \res{linear_additivity_tolerance} for linear models and \res{gbt_additivity_tolerance} for trees.
+
+Across the primary R-rank bundles, clipping changed \res{primary_rank_ridge_clipped_n} of \res{primary_rank_ridge_scored_n} ridge score evaluations and \res{primary_rank_gbt_clipped_n} of \res{primary_rank_gbt_scored_n} GBT score evaluations. The largest absolute additivity residual was \res{primary_rank_ridge_max_additivity_error} across \res{primary_rank_ridge_attribution_n} checked ridge attribution evaluations and \res{primary_rank_gbt_max_additivity_error} across \res{primary_rank_gbt_attribution_n} checked GBT attribution evaluations. Totals count profile-by-endpoint evaluations.
+
+\section{Complete reliability results and sensitivities}
+Intervals are percentile tumor bootstraps unless otherwise specified in Methods. Exact binomial intervals apply to replicate flip proportions. NA denotes an undefined quantity, such as a ratio with zero denominator. The \res{no_replicate_n} non-replicated primaries provide the score variance for scale-free noise and population ICC. For expected reclassification, the pairs are donors and all \res{validation_primary_n} primaries are recipients. Gray-zone occupancy uses the same recipient cohort and a half-width estimated from the pairs. In the ridge regularization path, $n$ counts the tumors in the population used for the estimate.
+
+The complete gene-level variance shares are in \path{results/tables/gene_noise_share.csv}. The oriented differences for the retained donor pairs are available in \path{results/noise_bank.parquet}, with gene order and identifiers described in \path{results/NOISE_BANK.md}.
+
+Pair-level matches are in \path{results/tables/explanation_matches.csv}. The held-out records are in \path{results/tables/noise_loo_pairs.csv} and \path{results/tables/noise_predictive_pairs.csv}.
+
+\subsection{Paired repeatability and sensitivity estimates}\label{sec:supp-paired}
+The primary results used R-rank ridge, the primary analysis, and the QC set. The Input column identifies the R-log sensitivity. The Set column identifies all pairs, intercept recalibration (not frozen), zero threshold, and kernel ERR. The Analysis column identifies the ER/PgR one-percent cutoff sensitivity. The top-five and top-twenty overlap estimates are in the explanation agreement tables. The sets labeled exploratory pathology group pairs by the deposited endpoint label.
+
+{\scriptsize\setlength{\tabcolsep}{2.5pt}\input{generated/s1_reliability.tex}}
+\input{generated/supplementary_results.tex}
+
+\section{TRIPOD+AI reporting checklist}
+The item identifiers follow the published checklist \citep{collins2024}.
+{\small\input{checklists/tripod_ai.tex}}
+
+\section{GRRAS reporting checklist}
+The item identifiers follow the published checklist \citep{kottner2011}.
+{\small\input{checklists/grras.tex}}

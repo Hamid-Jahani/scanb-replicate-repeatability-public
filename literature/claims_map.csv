@@ -31,3 +31,5 @@ ghorbani2019,Input perturbations can change model interpretations,Abstract and i
 yeh2019,Explanation sensitivity can vary across perturbations,Abstract and sensitivity metric
 seqc2014,RNA-seq technical performance varies with measured context and assay processing,Abstract and performance across platforms
 riley2023,Bootstrap refits assess instability arising from training sample variation,Abstract and analysis procedure
+geo81538,405 breast tumor profiles used for classifier development with deposited expression and consensus pathology metadata.,"GEO Series GSE81538, Overall design, Series Matrix File(s), and Supplementary file"
+geo96058,"3,273 validation primaries and 136 technical replicates with deposited expression and metadata. The replicate description distinguishes new libraries from same-library resequencing.","GEO Series GSE96058, Overall design, Series Matrix File(s), and Supplementary file"

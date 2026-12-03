@@ -7,6 +7,9 @@
 \graphicspath{{../results/figures/}}
 \input{generated/numbers.tex}
 \newcommand{\figureAlt}[1]{\par\smallskip{\footnotesize\raggedright\textbf{Alt text:} #1\par}}
+\newcommand{\studyDisplay}[1]{}
+\input{sections/tables.tex}
+\input{sections/captions.tex}
 \title{Technical repeatability of RNA-seq classifier decisions, scores, and gene-level explanations in SCAN-B breast tumors}
 \input{authors.tex}
 \date{}
@@ -42,27 +45,15 @@ The expression and metadata were deposited in GEO under \href{https://www.ncbi.n
 
 \noindent\textbf{Submission details} \todoHuman{Journal, category, and permission to submit}
 
-\begin{table}[p]\centering
-\caption{Development and validation cohorts, followed by characteristics of validation primaries with and without a technical replicate. Continuous characteristics are medians. Pathology percentages use all tumors in each group, with missing labels retained in their denominators.}
-\input{generated/t1_cohorts.tex}
-\label{tab:cohorts}
-\end{table}
-\begin{table}[p]\centering
-\caption{Pathology accuracy and technical repeatability by task and R-rank model. (A) Accuracy and calibration in labeled primaries. Each interval appears beneath its estimate.}
-\label{tab:accuracy}
-{\footnotesize\input{generated/t2_accuracy.tex}}
-\end{table}
-\begin{table}[p]\centering
-\ContinuedFloat
-\caption{Pathology accuracy and technical repeatability by task and R-rank model, continued. (B) Repeatability in \res{pairs_qc_n} pairs and expected reclassification in \res{validation_primary_n} primaries. Population ICC uses the score variance in \res{no_replicate_n} non-replicated primaries. Flips are shown as a count and rate, with an interval for the rate. kTSP uses vote fractions for the score-scale metrics.}
-{\footnotesize\input{generated/t2_reliability.tex}}
-\end{table}
-\begin{table}[p]\centering
-\caption{Ridge gray-zone width, occupancy, and pathology discordance. Full width is twice the half-width on the log-odds scale and uses \res{pairs_qc_n} retained pairs. Overall occupancy uses \res{validation_primary_n} validation primaries. Discordance comparisons use primaries with the endpoint's pathology label, with denominators in the supplement. The last column gives the fraction of discordant labeled tumors with expected flip probability at or above \res{discordance_flip_probability}.}
-\resizebox{\linewidth}{!}{\input{generated/t3_gray_zone.tex}}
-\label{tab:gray}
-\end{table}
-\input{sections/captions.tex}
+\studyTableCohorts
+\studyTableAccuracy
+\studyTableGray
+\studyFigureDesign
+\studyFigurePaired
+\studyFigureReclassification
+\studyFigureModels
+\studyFigureExplanation
+\studyFigureNoise
 \clearpage
 \bibliographystyle{unsrtnat}
 \bibliography{references}

@@ -1,36 +1,36 @@
-\begin{figure}[p]\centering
+\newcommand{\studyFigureDesign}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig1.pdf}
 \caption{Study flow and deposited repeat measurements. (A) Frozen models scored every validation profile. The primary pair analysis used the \res{pairs_qc_n} of \res{pairs_total_n} pairs that passed the reciprocal identity check. (B) Inferred repeat types by instrument and inferred run order. Solid and diagonally hatched segments are same-platform pairs. Dotted and cross-hatched segments are cross-platform pairs. Diagonal or cross hatching indicates that the GEO replicate was measured later.}
 \label{fig:design}
 \figureAlt{A flow diagram shows development and validation meeting at frozen scoring, followed by the primary pair analysis. Stacked bars show that new-library pairs outnumber resequenced and mixed pairs. Segments distinguish instrument agreement and inferred run order.}
-\end{figure}
-\begin{figure}[p]\centering
+\end{figure}}
+\newcommand{\studyFigurePaired}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig2.pdf}
 \caption{Paired log-odds differences for frozen R-rank ridge models. Each point is one of the \res{pairs_qc_n} retained pairs. Crosses identify decisions on opposite sides of the frozen threshold. Dashed lines mark empirical limits of agreement, with bootstrap intervals shaded. Panel F reports the absolute-difference repeatability coefficient and interval.}
 \label{fig:paired}
 \figureAlt{Five plots show signed score differences against pair means. Most differences cluster near zero. Crosses mark pairs whose decisions changed. A sixth panel compares repeatability coefficients with intervals.}
-\end{figure}
-\begin{figure}[p]\centering
+\end{figure}}
+\newcommand{\studyFigureReclassification}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig3.pdf}
 \caption{Gray-zone occupancy and expected reclassification. (A) Ridge log-odds relative to the frozen cutoff for \res{validation_primary_n} primaries. The histograms use common bins and count scales. Shading marks the gray zone. (B) ERR by task and model. Circle, square, triangle, diamond, and inverted triangle denote single gene, ridge, elastic net, GBT, and kTSP. (C) Observed flip rates (circles) and predicted flip rates (squares) in \res{pairs_qc_n} retained pairs. Intervals are described in Methods.}
 \label{fig:reclassification}
 \figureAlt{Histograms use common axes to show score margins around the cutoff and gray zone. Lower panels compare expected reclassification across models and observed and predicted flip rates across tasks.}
-\end{figure}
-\begin{figure}[p]\centering
+\end{figure}}
+\newcommand{\studyFigureModels}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig4.pdf}
 \caption{Accuracy and repeatability across ridge penalties, model families, and input representations. (A) Each connected series follows the R-rank ridge path. Circle, square, triangle, diamond, and inverted triangle denote ER, PgR, HER2, Ki67, and NHG. (B) R-rank accuracy and repeatability by model family. (C) Technical variability for rank and log inputs, with a diagonal equality line. Each point in B and C represents one task and model combination. Shapes designate models as in Figure~\ref{fig:reclassification}. The labeled primary counts for AUC in task order were \res{t2_er_ridge_labeled_n}, \res{t2_pgr_ridge_labeled_n}, \res{t2_her2_ridge_labeled_n}, \res{t2_ki67_ridge_labeled_n}, and \res{t2_nhg_ridge_labeled_n}. Repeatability used \res{pairs_qc_n} QC-passing pairs.}
 \label{fig:models}
 \figureAlt{The first two plots show AUC against relative technical variation along ridge penalty paths and across model families. The last plot compares variation for rank and log inputs against an equality line.}
-\end{figure}
-\begin{figure}[p]\centering
+\end{figure}}
+\newcommand{\studyFigureExplanation}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig5.pdf}
 \caption{Agreement of explanations. (A) Circles show replicate ridge comparisons, squares show score-matched different tumors, and triangles show replicate comparisons from permuted-label ridge. (B) Agreement of kTSP rules in technical pairs (circles) and in its own score-matched different tumors (squares). (C) Largest absolute signed gene share in each R-rank ridge task, plotted with its sign and pointwise interval. These are descriptive quantities selected within each fitted model and input representation. Each repeat and matched comparison used \res{pairs_qc_n} pairs. Markers without visible bars have zero-width intervals.}
 \label{fig:explanation}
 \figureAlt{Interval plots show greater overlap in replicate ridge explanations than in score-matched different tumors, with high overlap also in permuted-label repeat controls. The other panels show kTSP rule agreement and the largest signed gene variance share for each ridge task.}
-\end{figure}
-\begin{figure}[p]\centering
+\end{figure}}
+\newcommand{\studyFigureNoise}[1][p]{\begin{figure}[#1]\centering
 \includegraphics[width=\linewidth]{fig6.pdf}
 \caption{Technical noise and training refits. (A) Observed held-out R-rank ridge score-change coverage in \res{pairs_total_n} pairs. At each nominal level, G1, G2, and G3 are shown left to right as circles, squares, and triangles. Within each generator, points follow task order ER, PgR, HER2, Ki67, and NHG. Dotted segments mark nominal coverage. (B) Ridge and GBT variance ratios with paired bootstrap intervals (solid lines) and central G2 null limits (dashed lines) for \res{pairs_qc_n} retained pairs. (C) Gene-level expected reclassification by dose in \res{validation_primary_n} primaries. Shapes follow the task order in Figure~\ref{fig:models}. (D) Technical SD against median across-tumor training-refit SD in \res{pairs_qc_n} retained pairs. Circles denote ridge and squares denote GBT in panels B and D. The dotted diagonal in D marks equality.}
 \label{fig:noise}
 \figureAlt{Four panels show held-out coverage at each nominal level, variance ratios against simulated null limits, increasing reclassification with greater noise doses, and training-refit variability above technical variability for both model families.}
-\end{figure}
+\end{figure}}
