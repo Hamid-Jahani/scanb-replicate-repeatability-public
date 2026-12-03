@@ -1,13 +1,11 @@
 # Human decisions before submission
 
-Nilofar Arabi contributed to data cleaning and manuscript writing and approved the manuscript package and the stated authorship roles. The authors reported no sponsorship for this work.
+Hamid Jahani designed the study, wrote code, and contributed to manuscript writing. Nilofar Arabi contributed to data cleaning, coding, manuscript writing, and review. She approved the manuscript package and the stated authorship roles. The authors confirmed that the work received no funding and that they have no competing interests. They reviewed and validated the code, analysis, and manuscript.
 
 ## Pending confirmations
 
 - Supply Nilofar Arabi's publication affiliation or confirm the independent-author designation.
-- Confirm Hamid Jahani's contributions and designate a guarantor.
-- Confirm any grant or institutional funding.
-- Confirm competing interests and financial disclosures.
+- Designate a guarantor.
 - Approve ethics and participant consent wording for the secondary analysis of public data.
 - Confirm registration and any patient or public involvement statements.
 - Choose the final journal and submission category. Confirm required author biographies, figure alt text, and accepted source formats.
