@@ -39,4 +39,4 @@ The initial code snapshot is public at Zenodo DOI 10.5281/zenodo.24854623 (versi
 
 Hamid Jahani's public ORCID was verified and added to the title page. Hamid confirms that this NAR manuscript is not under consideration elsewhere and has no overlapping text, data, or analyses with other work. Six potential reviewers have been identified with public institutional contacts; author conflict screening remains necessary. The name of the ethics reviewing body and approval reference are still missing.
 
-A separate public GitHub repository is live at https://github.com/Hamid-Jahani/scanb-replicate-repeatability-public. The source and manuscript package were pushed over SSH in commit 64d0e82b7cc38cfa42394b58865fe3be797c8fa6, authored by Hamid Jahani. The required protocol-v1 and models-frozen-v1 tags are also present.
+A separate public GitHub repository is live at https://github.com/Hamid-Jahani/scanb-replicate-repeatability-public. Its main branch contains the source and manuscript package, and GitHub attributes the project commits to Hamid Jahani. The required protocol-v1 and models-frozen-v1 tags are also present.
