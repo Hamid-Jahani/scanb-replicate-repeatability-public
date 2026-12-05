@@ -6,6 +6,8 @@ build-backend = "hatchling.build"
 name = "scanb"
 version = "0.1.0"
 description = "Technical repeatability of frozen SCAN-B classifiers"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy==2.2.6",
