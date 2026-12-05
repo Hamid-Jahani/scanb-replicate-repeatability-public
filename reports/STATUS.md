@@ -36,3 +36,7 @@ The external deposit passed the initial metadata gate. Comparing the development
 ## Submission package refresh (2026-12-05)
 
 The initial code snapshot is public at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). The refreshed MIT-licensed source archive is public at DOI 10.5281/zenodo.24855355 (version 0.1.1), with source commit a3c05b90c8868e10518c7d593785034c685be2ef and a verified upload checksum. The rebuilt NAR manuscript, supplement, and cover letter are maintained in the repository for ScholarOne. Human confirmations and submission-only ScholarOne fields remain listed in reports/HUMAN_TODO.md.
+
+Hamid Jahani's public ORCID was verified and added to the title page. Hamid confirms that this NAR manuscript is not under consideration elsewhere and has no overlapping text, data, or analyses with other work. Six potential reviewers have been identified with public institutional contacts; author conflict screening remains necessary. The name of the ethics reviewing body and approval reference are still missing.
+
+A separate public GitHub repository was created under Hamid-Jahani at https://github.com/Hamid-Jahani/scanb-replicate-repeatability-public. The source and manuscript package are ready to push over SSH; the public mirror will preserve Hamid's existing author attribution while omitting the prior checklist-only history.
