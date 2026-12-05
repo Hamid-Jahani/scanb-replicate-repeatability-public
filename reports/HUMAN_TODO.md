@@ -14,6 +14,8 @@ Hamid Jahani designed the study, wrote code, and contributed to manuscript writi
 
 ## Visible manuscript placeholders
 
+- Secondary-analysis ethics reviewing body and approval reference: visible in both manuscript versions.
 - License for public GitHub release: visible in the Data Availability section.
-- Registration and patient/public involvement: visible in the generic manuscript declarations.
+- Registration and patient/public involvement: visible in both manuscript versions.
+- Submission category and permission to submit: visible in the generic manuscript declarations.
 - Submission category and permission to submit: visible in the generic manuscript declarations.
