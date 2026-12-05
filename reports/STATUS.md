@@ -35,4 +35,4 @@ The external deposit passed the initial metadata gate. Comparing the development
 
 ## Submission package refresh (2026-12-05)
 
-The initial code snapshot is public at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). A refreshed MIT-licensed source version has reserved DOI 10.5281/zenodo.24855355 (version 0.1.1); its tracked source archive still needs uploading and publication. The rebuilt NAR manuscript and supplement remain in the repository for ScholarOne. The NAR manuscript and cover letter cite the reserved DOI, and the requested coding-assistance acknowledgment is present. Human confirmations and submission-only ScholarOne fields remain listed in reports/HUMAN_TODO.md.
+The initial code snapshot is public at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). The refreshed MIT-licensed source archive is public at DOI 10.5281/zenodo.24855355 (version 0.1.1), with source commit a3c05b90c8868e10518c7d593785034c685be2ef and a verified upload checksum. The rebuilt NAR manuscript, supplement, and cover letter are maintained in the repository for ScholarOne. Human confirmations and submission-only ScholarOne fields remain listed in reports/HUMAN_TODO.md.

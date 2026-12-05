@@ -5,10 +5,10 @@ Hamid Jahani designed the study, wrote code, and contributed to manuscript writi
 ## Pending confirmations
 
 - Provide the name of the reviewing body for this secondary analysis and the approval reference if available; approval was confirmed, but the reviewing body and reference were not supplied.
-- NAR Genomics and Bioinformatics, Standard Paper, is the selected target and proposed category. Complete the journal data/reproducibility checklist and provide at least six referee suggestions after conflict screening.
+- NAR Genomics and Bioinformatics, Standard Paper, is the selected target and proposed category. Provide at least six expert referee suggestions after conflict screening.
 - Provide Hamid Jahani's ORCID iD and link it to ScholarOne; the CV and local ORCID profile notes do not contain the identifier.
-- The updated MIT-licensed Zenodo software version is being prepared at reserved DOI 10.5281/zenodo.24855355. Upload the final tracked source archive, verify the metadata and file, then publish it before submission.
-- The GitHub repository remains private. The public Zenodo archive will provide the MIT-licensed source at submission; publish a GitHub version and archive it in Zenodo before acceptance.
+- Complete ScholarOne's Data Availability, Standardization, and Reproducibility Checklist using the manuscript, supplement, GEO accessions, and public software archive.
+- The updated MIT-licensed source archive is already public at DOI 10.5281/zenodo.24855355 (version 0.1.1); its uploaded ZIP checksum matches the local archive. The GitHub working repository remains private. NAR requires software on GitHub and archived in Zenodo before acceptance; decide whether to make the GitHub repository public before then.
 - Confirm Hamid Jahani's final approval to submit, that the work is not under consideration elsewhere, and any related or overlapping work. Decide whether to contact the SCAN-B group.
 
 ## Visible manuscript placeholders
