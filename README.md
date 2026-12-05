@@ -2,6 +2,8 @@
 
 The approved study plan is in [CODEX_PLAN.md](CODEX_PLAN.md). The repository rules are in [AGENTS.md](AGENTS.md). Use Windows PowerShell from the repository root and keep the supplied GEO files in `datasets/` and the local literature in `papers/`.
 
+The public source-code repository is [Hamid-Jahani/scanb-replicate-repeatability-public](https://github.com/Hamid-Jahani/scanb-replicate-repeatability-public); the versioned software archive is [Zenodo DOI 10.5281/zenodo.24855355](https://doi.org/10.5281/zenodo.24855355).
+
 The [NAR Genomics and Bioinformatics submission package](submission/nargab/) contains the journal-formatted manuscript, supplement, cover letter, and author confirmations.
 
 ```powershell
