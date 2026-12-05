@@ -42,3 +42,6 @@ Hamid Jahani's public ORCID was verified and added to the title page. Hamid conf
 At the corresponding author's instruction, the manuscript ethics wording was revised to describe the public-data secondary analysis and clarify that no participants were newly recruited, contacted, or sampled; the unsupplied secondary-analysis approval assertion and placeholder were removed. The cited source-study ethics and consent report is retained.
 
 A separate public GitHub repository is live at https://github.com/Hamid-Jahani/scanb-replicate-repeatability-public. Its main branch contains the source and manuscript package, and GitHub attributes the project commits to Hamid Jahani. The required protocol-v1 and models-frozen-v1 tags are also present.
+
+
+Submission follow-up (2026-12-05): Hamid Jahani reviewed the six suggested reviewers and confirmed they are acceptable with no conflicts. Hamid will link his verified ORCID to the ScholarOne account later. The online Data Availability, Standardization, and Reproducibility Checklist and submission portal declarations remain to be completed.
