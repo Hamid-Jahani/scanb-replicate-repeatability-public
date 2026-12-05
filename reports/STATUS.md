@@ -35,4 +35,4 @@ The external deposit passed the initial metadata gate. Comparing the development
 
 ## Submission package refresh (2026-12-05)
 
-The code snapshot is publicly archived at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). NAR manuscript, cover letter, and generic manuscript availability text now cite the DOI; the requested coding-assistance acknowledgment is present. License and public GitHub release remain author decisions. See reports/HUMAN_TODO.md and the release addendum in reports/FINAL_AUDIT.md.
+The initial code snapshot is public at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). A refreshed MIT-licensed version has reserved DOI 10.5281/zenodo.24855355 (version 0.1.1); its source archive and rebuilt submission PDFs still need uploading and publication. The NAR manuscript and cover letter now cite the reserved DOI, and the requested coding-assistance acknowledgment is present. Human confirmations and submission-only ScholarOne fields remain listed in reports/HUMAN_TODO.md.

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scanb"
-version = "0.1.0"
+version = "0.1.1"
 description = "Technical repeatability of frozen SCAN-B classifiers"
 license = "MIT"
 license-files = ["LICENSE"]
