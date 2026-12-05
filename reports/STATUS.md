@@ -17,7 +17,7 @@
 | P12 Internal review | Complete. Four independent reviews and point-by-point responses are in the review directory. Round two has no open major issues. |
 | P13 Reproducibility and hand-off | Complete. See FINAL_AUDIT.md. |
 
-## Next action
+## Last completed analysis note
 
 The reciprocal identity check ran after `protocol-v1` and passed for 135 of 136 pairs. `F813` failed the reciprocal top-neighbor rule and remains in the all-pairs sensitivity set. See `results/tables/pair_qc.csv`.
 
@@ -32,3 +32,7 @@ A short processor-affinity trial during development used the existing folds and 
 The private GitHub backup uses SSH. The reviewed commit `75416e0` and the `protocol-v1` and `models-frozen-v1` tags were verified on GitHub after the requested `G:` drive returned on 2026-11-30. [Study repository](https://github.com/Hamid-Jahani/scanb-replicate-repeatability)
 
 The external deposit passed the initial metadata gate. Comparing the development-side shared gene symbols with the deposit's official annotation left 663 symbols unmapped. The P8 decision records that compatibility evidence before any external expression download. [Mendeley Data version 4](https://data.mendeley.com/datasets/yzxtxn4nmd/4)
+
+## Submission package refresh (2026-12-05)
+
+The code snapshot is publicly archived at Zenodo DOI 10.5281/zenodo.24854623 (version be7361a). NAR manuscript, cover letter, and generic manuscript availability text now cite the DOI; the requested coding-assistance acknowledgment is present. License and public GitHub release remain author decisions. See reports/HUMAN_TODO.md and the release addendum in reports/FINAL_AUDIT.md.

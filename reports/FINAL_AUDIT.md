@@ -112,3 +112,9 @@ The compiled study remains a draft until the author decisions in HUMAN_TODO.md a
 | `tasks_n` | 5 | Abstract, Results | `config/analysis.yaml` | `src/scanb/tables.py` |
 | `validation_n` | 3409 | Results | `work/ingest.json` | `src/scanb/io_geo.py` |
 | `validation_primary_n` | 3273 | Abstract, Results | `work/ingest.json` | `src/scanb/io_geo.py` |
+
+## Software release and submission package refresh (2026-12-05)
+
+Zenodo record 24854623 is published and publicly accessible at https://doi.org/10.5281/zenodo.24854623. The public file is the 27.60 MB tracked-source snapshot for commit be7361a983177bcf77481898b2f6bdb1df587890; the record lists Nilofar Arabi first and Hamid Jahani second. The manuscript and cover letter now cite this registered DOI and disclose coding assistance as the authors requested. The source citation was added to the verified bibliography registry from the Zenodo metadata API response.
+
+The existing analysis audit and P0-P13 results were not rerun because this refresh changes only publication metadata, declarations, and submission documents, not the locked analysis or results. The updated manuscript, cover letter, and PDFs are rebuilt in this refresh. Human decisions still pending are listed in reports/HUMAN_TODO.md, including the software license, public GitHub visibility, ethics body/reference, registration/involvement statements, and authorization to submit.
